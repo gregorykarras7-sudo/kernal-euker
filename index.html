@@ -128,7 +128,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.1.0</span>
+    <span class="ver">v1.1.1</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -155,7 +155,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.1.0 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.1.1 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -185,7 +185,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
 
 <script>
 "use strict";
-const VERSION="1.1.0";
+const VERSION="1.1.1";
 const APP_URL="https://kernaleuker.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -692,7 +692,7 @@ function netStatus(txt){$("netStatus").textContent=txt||"";}
 async function connectMqtt(){
   const seq=++netSeq;disconnectMqtt(true);netSeq=seq;
   netStatus("Connecting…");
-  let mqtt;try{mqtt=await loadMqtt();}catch(e){netStatus("⚠ Couldn't load connection — check internet.");return;}
+  let mqtt;try{mqtt=await loadMqtt();}catch(e){netStatus("⚠ Couldn't load connection — check internet. Close the current room and start a new room, then share the new invite.");return;}
   if(seq!==netSeq)return;
   BROKERS.forEach(url=>{
     const client=mqtt.connect(url,{clientId:"ec-"+clientId+"-"+Math.random().toString(36).slice(2,7),
@@ -1330,5 +1330,62 @@ paint();
 </script>
 
 <nav class="popmash-home-nav popmash-home-nav-bottom" aria-label="PopMash" style="display:flex;justify-content:center;padding:16px 12px 20px;margin:0 auto;text-align:center"><a id="popmash-home-bottom" class="popmash-home-btn" href="https://popmash.pages.dev/?src=kernaleuker-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
+<script id="relay-join-watchdog">
+(function () {
+  if (window.__relayJoinWatchdog) return;
+  window.__relayJoinWatchdog = true;
+  var JOINING = /joining room|looking for room|looking up room|waiting for host|connecting to a relay|no relay reachable/i;
+  var EXPLICIT = /could not reach any relay|could not load.*(relay|connection) library|couldn't load connection|room not found/i;
+  var joiningSince = null;
+  var explicitSince = null;
+  var banner = null;
+  function removeBanner() {
+    if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
+    banner = null;
+  }
+  function showBanner() {
+    if (banner || !document.body) return;
+    banner = document.createElement('div');
+    banner.id = 'relay-join-watchdog-banner';
+    banner.setAttribute('role', 'alert');
+    banner.style.cssText = 'position:static;display:block;margin:12px auto;padding:14px 16px;max-width:640px;background:#7f1d1d;color:#fff;border:2px solid #fecaca;border-radius:14px;font:600 16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+    var msg = document.createElement('div');
+    msg.textContent = '⚠️ Relay error? This room still has not joined. Close the current room and start a new room, then share the new invite.';
+    banner.appendChild(msg);
+    var row = document.createElement('div');
+    row.style.cssText = 'margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'Close current room';
+    closeBtn.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#fff;color:#7f1d1d;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer';
+    closeBtn.onclick = function () { location.href = location.pathname; };
+    var newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.textContent = 'Start a new room';
+    newBtn.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#ffd95e;color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer';
+    newBtn.onclick = function () { location.href = location.pathname + '#new-room'; };
+    row.appendChild(closeBtn);
+    row.appendChild(newBtn);
+    banner.appendChild(row);
+    document.body.insertBefore(banner, document.body.firstChild);
+  }
+  function check() {
+    if (!document.body) return;
+    var text = document.body.innerText || '';
+    var now = Date.now();
+    var explicit = EXPLICIT.test(text);
+    var joining = JOINING.test(text);
+    if (explicit) { if (!explicitSince) explicitSince = now; } else explicitSince = null;
+    if (joining) { if (!joiningSince) joiningSince = now; } else joiningSince = null;
+    if ((explicitSince && now - explicitSince >= 2000) || (joiningSince && now - joiningSince >= 20000)) {
+      showBanner();
+    } else if (!explicit && !joining) {
+      removeBanner();
+    }
+  }
+  check();
+  setInterval(check, 2000);
+})();
+</script>
 </body>
 </html>
