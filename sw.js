@@ -3,14 +3,14 @@
 // (unpkg/jsdelivr/cdnjs — never cached here, so a stale/broken copy can't stick),
 // and the MQTT relay websocket are never intercepted, so
 // online play is unaffected.
-const CACHE = 'kernal-euker-v1.0.0';
+const CACHE = 'kernal-euker-v1.0.1';
 const PRECACHE = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
+  './icon-192.svg',
+  './icon-512.svg',
+  './apple-touch-icon.svg'
 ];
 
 self.addEventListener('install', (event) => {

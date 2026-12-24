@@ -9,18 +9,18 @@
 <meta property="og:title" content="Kernal Euker — Play Euchre With Friends">
 <meta property="og:description" content="Free euchre on your phone: partners, bowers and loners. Play vs computer or invite friends with a link. No download, no sign-up.">
 <meta property="og:url" content="https://kernaleuker.pages.dev/">
-<meta property="og:image" content="https://kernaleuker.pages.dev/og-card.png">
+<meta property="og:image" content="https://kernaleuker.pages.dev/og-card.svg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Kernal Euker — euchre cards on a green table">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Kernal Euker — Play Euchre With Friends">
 <meta name="twitter:description" content="Free euchre on your phone: partners, bowers and loners. Play vs computer or invite friends with a link.">
-<meta name="twitter:image" content="https://kernaleuker.pages.dev/og-card.png">
+<meta name="twitter:image" content="https://kernaleuker.pages.dev/og-card.svg">
 <meta name="theme-color" content="#14532d">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.svg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--felt:#166534;--felt2:#14532d;--gold:#f5c542;--ink:#14231a;--paper:#fffdf5;--red:#c0272d}
@@ -55,14 +55,14 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
 .trumpbox{background:rgba(0,0,0,.28);border-radius:14px;padding:7px 12px;text-align:center;font-weight:800;min-width:96px}
 .trumpbox .ts{font-size:1.5rem;line-height:1}
 .table{position:relative;flex:1;min-height:340px;background:radial-gradient(90% 90% at 50% 45%,rgba(255,255,255,.10),rgba(0,0,0,.18));border:2px solid rgba(255,255,255,.16);border-radius:26px;margin:4px 0}
-.seat{position:absolute;text-align:center;max-width:34%}
-.seat .nm{display:inline-block;background:rgba(0,0,0,.45);border-radius:999px;padding:4px 11px;font-weight:800;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.seat{position:absolute;text-align:center;max-width:46%;z-index:3}
+.seat .nm{display:inline-block;background:rgba(0,0,0,.68);border-radius:999px;padding:4px 9px;font-weight:800;font-size:.86rem;white-space:nowrap;max-width:100%}
 .seat.turn .nm{background:var(--gold);color:#3a2a00;box-shadow:0 0 0 3px rgba(245,197,66,.45)}
 .seat .meta{font-size:.75rem;opacity:.95;font-weight:700;margin-top:2px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-.seat.top{top:8px;left:50%;transform:translateX(-50%)}
-.seat.left{left:6px;top:38%}.seat.right{right:6px;top:38%}
+.seat.top{top:8px;left:50%;transform:translateX(-50%);max-width:72%}
+.seat.left{left:6px;top:29%}.seat.right{right:6px;top:29%}
 .backs{font-size:1.05rem;letter-spacing:2px;margin-top:3px}
-.center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1}
 .trick{position:relative;width:190px;height:190px}
 .trick .pc{position:absolute}
 .trick .p-bottom{bottom:0;left:50%;transform:translateX(-50%)}
@@ -103,17 +103,18 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
 .tgl .on{background:#166534!important;color:#fff}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center}
 .net{font-size:.8rem;text-align:center;opacity:.9;font-weight:700}
-@media (max-width:380px){.playing-card{width:56px}.hand .playing-card{width:60px;flex-basis:60px}.trick{width:164px;height:164px}}
+@media (max-width:480px){.trick{width:168px;height:168px}.trick .playing-card{width:50px;height:72px}.seat .nm{font-size:.8rem;padding:3px 7px}.seat .meta{font-size:.68rem}.backs{font-size:.9rem}}
+@media (max-width:380px){.playing-card{width:56px}.hand .playing-card{width:60px;flex-basis:60px}.trick{width:156px;height:156px}}
 </style>
 </head>
 <body>
 <section id="home" class="wrap">
   <header>
-    <img class="logo" src="icon-512.png" alt="Kernal Euker logo">
+    <img class="logo" src="icon-512.svg" alt="Kernal Euker logo">
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.0.0</span>
+    <span class="ver">v1.0.1</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -140,7 +141,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.0.0 · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.0.1 · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -168,7 +169,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
 
 <script>
 "use strict";
-const VERSION="1.0.0";
+const VERSION="1.0.1";
 const APP_URL="https://kernaleuker.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -302,7 +303,7 @@ function applyPlay(st,seat,card){
     const win=trickWinner(st.trick,st.trump);
     st.tricks[win%2]++;st.lastTrick={plays:st.trick.slice(),winner:win};
     st.phase="trickEnd";st.turn=null;st.leader=win;
-    st.message="Trick to seat "+(win+1)+".";
+    st.message="Trick taken.";
   }else st.turn=nextSeat(st,seat);
   return{ok:true};
 }
@@ -582,7 +583,7 @@ function startComputer(saved){
   if(saved){game=saved.game;players=saved.players;}
   else{
     players=[{name:getName(),kind:"human",clientId},
-      {name:BOT_NAMES[1],kind:"bot"},{name:BOT_NAMES[2]+" (partner)",kind:"bot"},{name:BOT_NAMES[3],kind:"bot"}];
+      {name:BOT_NAMES[1],kind:"bot"},{name:BOT_NAMES[2],kind:"bot"},{name:BOT_NAMES[3],kind:"bot"}];
     game=newGame({stickDealer:settings.stickDealer});dealHand(game);
   }
   enterGame();afterChange();
@@ -752,7 +753,7 @@ function seatMeta(v,seat){
   if(v.dealer===seat)bits.push("dealer");
   if(v.maker===seat)bits.push(v.alone?"★ alone":"★ maker");
   if(v.sittingOut===seat)bits.push("sitting out");
-  bits.push("tricks "+v.tricks[seat%2]);
+  if(seat===(mySeat+2)%4)bits.push("partner");
   return bits.join(" · ");
 }
 let lastRenderSig="",lastTurnKey="";
@@ -793,6 +794,7 @@ function render(){
   $("table").innerHTML=html;
   // message
   let msg=v.message||"";
+  if(v.phase==="trickEnd"&&v.lastTrick&&v.players[v.lastTrick.winner])msg="Trick to "+(v.lastTrick.winner===mySeat?"you":v.players[v.lastTrick.winner].name)+".";
   if(v.phase==="lobby")msg=mode==="online"
     ?(isHost?"Room "+roomCode+" — share the invite, then Start. Computer fills empty seats."
             :"Waiting for the host to start…")
@@ -896,7 +898,7 @@ $("btnInstall").onclick=async()=>{
   if(deferredInstall){deferredInstall.prompt();deferredInstall=null;return;}
   const ua=navigator.userAgent;
   if(/iPhone|iPad|iPod/.test(ua))
-    showSheet('<div style="text-align:center"><img src="icon-192.png" style="width:72px;border-radius:16px"><h3>Install Kernal Euker</h3>'
+    showSheet('<div style="text-align:center"><img src="icon-192.svg" style="width:72px;border-radius:16px"><h3>Install Kernal Euker</h3>'
       +'<p>Tap <b>Share ⬆</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>'
       +'<button class="gold" onclick="closeSheet()">Got it</button></div>');
   else showSheet("<h3>Install Kernal Euker</h3><p>Open your browser menu <b>⋮</b> and tap <b>Install app</b> / <b>Add to Home screen</b>.</p>"
