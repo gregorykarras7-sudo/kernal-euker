@@ -128,7 +128,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.0.9</span>
+    <span class="ver">v1.1.0</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -155,7 +155,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.0.9 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.1.0 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -177,6 +177,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
   <div class="actions" id="actions"></div>
   <div class="youLabel" id="youLabel"></div>
   <div class="hand" id="hand"></div>
+  <button class="ghost" id="btnExitMainMenu" type="button" style="width:100%;margin-top:14px">🚪 Exit to Main Menu</button>
 </section>
 
 <div id="sheetWrap" class="hidden"><div id="sheet"></div></div>
@@ -184,7 +185,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
 
 <script>
 "use strict";
-const VERSION="1.0.9";
+const VERSION="1.1.0";
 const APP_URL="https://kernaleuker.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1088,7 +1089,7 @@ function showMenu(){
     +(inGame&&view&&view.lastTrick?'<button id="mLast">🃏 Last trick</button>':"")
     +'<button id="mRules">How to play</button>'
     +'<button id="mSupport">✉ Support &amp; Feedback</button>'
-    +(inGame?'<button id="mHome">🏠 Leave game (back to home)</button>':"")
+    +(inGame?'<button id="mHome">🚪 Exit to Main Menu</button>':"")
     +'<button class="gold" onclick="closeSheet()">Close</button>'
     +'<p style="text-align:center;opacity:.7">Kernal Euker v'+VERSION+'</p>');
   document.querySelectorAll("[data-tgl]").forEach(b=>b.onclick=()=>{
@@ -1096,10 +1097,15 @@ function showMenu(){
   $("mRules").onclick=showRules;
   $("mSupport").onclick=showSupport;
   const last=$("mLast");if(last)last.onclick=showLastTrick;
-  const home=$("mHome");if(home)home.onclick=()=>{
-    if(mode==="online"&&!isHost)mqttSend("toHost",{type:"leave",clientId});
-    closeSheet();leaveToHome(true);};
+  const home=$("mHome");if(home)home.onclick=()=>{closeSheet();exitToMainMenu();};
 }
+function exitToMainMenu(){
+  persist(); // keep the saved game/room so home offers Resume
+  if(mode==="online"&&!isHost)mqttSend("toHost",{type:"leave",clientId});
+  leaveToHome(false);
+  window.scrollTo(0,0);
+}
+$("btnExitMainMenu").onclick=exitToMainMenu;
 $("btnMenu").onclick=showMenu;
 $("btnMenuHome").onclick=showMenu;
 function showLastTrick(){
