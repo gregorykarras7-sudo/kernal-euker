@@ -30,4 +30,4 @@ to the home/main menu; the saved game/room stays resumable from home.
 
 🏆 PopMash Community Leaderboard: opt-in with a username only — no email or account. Finished games record once (win = 100 pts).
 
-Version: v1.1.4
+Version: v1.1.5
