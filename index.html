@@ -128,7 +128,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.1.5</span>
+    <span class="ver">v1.1.6</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -155,7 +155,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.1.5 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.1.6 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -185,7 +185,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
 
 <script>
 "use strict";
-const VERSION="1.1.5";
+const VERSION="1.1.6";
 const APP_URL="https://kernaleuker.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1134,11 +1134,11 @@ function showSupport(){
     return{subject,body};
   };
   $("supSend").onclick=()=>{const{subject,body}=build();
-    location.href="mailto:gregorykarras7@gmail.com?subject="+encodeURIComponent(subject)
+    location.href="mailto:popmashgames@gmail.com?subject="+encodeURIComponent(subject)
       +"&body="+encodeURIComponent(body);};
   $("supCopy").onclick=async()=>{const{subject,body}=build();
     try{await navigator.clipboard.writeText(subject+"\n\n"+body);
-      toast("Copied — paste it into an email to gregorykarras7@gmail.com");}
+      toast("Copied — paste it into an email to popmashgames@gmail.com");}
     catch(e){toast("Couldn't copy on this browser.");}};
 }
 
