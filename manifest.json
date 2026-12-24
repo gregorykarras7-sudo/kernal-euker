@@ -1,6 +1,6 @@
 {
   "background_color": "#14532d",
-  "description": "Play Kernal Euker vs the computer or online with friends \u2014 partners, bowers and loners, first to 10.",
+  "description": "Play Kernal Euker vs the computer or online with friends — partners, bowers and loners, first to 10.",
   "display": "standalone",
   "icons": [
     {
@@ -14,5 +14,6 @@
   "scope": ".",
   "short_name": "Kernal Euker",
   "start_url": "./index.html",
-  "theme_color": "#14532d"
+  "theme_color": "#14532d",
+  "version": "1.0.6"
 }
