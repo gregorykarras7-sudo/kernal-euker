@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kernal Euker — Play Euchre With Friends</title>
+<meta name="description" content="Free Ontario euchre on your phone: partners, bowers, loners, play vs computer or invite friends with a link. No download, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kernal Euker — Play Euchre With Friends">
+<meta property="og:description" content="Free euchre on your phone: partners, bowers and loners. Play vs computer or invite friends with a link. No download, no sign-up.">
+<meta property="og:url" content="https://kernaleuker.pages.dev/">
+<meta property="og:image" content="https://kernaleuker.pages.dev/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kernal Euker — euchre cards on a green table">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kernal Euker — Play Euchre With Friends">
+<meta name="twitter:description" content="Free euchre on your phone: partners, bowers and loners. Play vs computer or invite friends with a link.">
+<meta name="twitter:image" content="https://kernaleuker.pages.dev/og-card.png">
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--felt:#166534;--felt2:#14532d;--gold:#f5c542;--ink:#14231a;--paper:#fffdf5;--red:#c0272d}
+html,body{margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 100% at 50% 0%,#1d7a43 0%,var(--felt2) 70%);color:#fff;min-height:100dvh}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:14px 18px;font-weight:700;background:#fff;color:var(--ink);min-height:52px}
+button:active{transform:scale(.98)}button:disabled{opacity:.45}
+.gold{background:linear-gradient(180deg,#ffd95e,var(--gold));color:#3a2a00}
+.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.big{width:100%;font-size:1.15rem;padding:16px}
+.hidden{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+header{text-align:center;padding:10px 0 4px}
+header img.logo{width:104px;height:104px;border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+h1{margin:8px 0 2px;font-size:2.2rem;letter-spacing:.5px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tag{margin:2px 0 10px;opacity:.92}
+.ver{display:inline-block;background:rgba(0,0,0,.28);padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
+.card{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:16px;margin:12px 0}
+label{font-weight:700;display:block;margin-bottom:6px}
+input[type=text]{width:100%;font:inherit;font-size:1.1rem;padding:13px;border-radius:12px;border:0;margin-bottom:12px;color:var(--ink)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.stack{display:flex;flex-direction:column;gap:10px}
+.suits{font-size:1.5rem;letter-spacing:8px;text-align:center}
+footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
+/* game */
+#game{max-width:640px;margin:0 auto;padding:8px 10px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100dvh}
+.topbar{display:flex;align-items:center;gap:8px}
+.topbar .title{font-weight:900;font-size:1.15rem;flex:1;text-align:center}
+.iconbtn{width:48px;height:48px;min-height:48px;padding:0;border-radius:12px;font-size:1.25rem}
+.scorebar{display:flex;gap:8px;margin:8px 0}
+.score{flex:1;background:rgba(0,0,0,.28);border-radius:14px;padding:7px 10px;text-align:center}
+.score b{font-size:1.35rem}.score small{display:block;opacity:.85;font-weight:700}
+.trumpbox{background:rgba(0,0,0,.28);border-radius:14px;padding:7px 12px;text-align:center;font-weight:800;min-width:96px}
+.trumpbox .ts{font-size:1.5rem;line-height:1}
+.table{position:relative;flex:1;min-height:340px;background:radial-gradient(90% 90% at 50% 45%,rgba(255,255,255,.10),rgba(0,0,0,.18));border:2px solid rgba(255,255,255,.16);border-radius:26px;margin:4px 0}
+.seat{position:absolute;text-align:center;max-width:34%}
+.seat .nm{display:inline-block;background:rgba(0,0,0,.45);border-radius:999px;padding:4px 11px;font-weight:800;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.seat.turn .nm{background:var(--gold);color:#3a2a00;box-shadow:0 0 0 3px rgba(245,197,66,.45)}
+.seat .meta{font-size:.75rem;opacity:.95;font-weight:700;margin-top:2px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.seat.top{top:8px;left:50%;transform:translateX(-50%)}
+.seat.left{left:6px;top:38%}.seat.right{right:6px;top:38%}
+.backs{font-size:1.05rem;letter-spacing:2px;margin-top:3px}
+.center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.trick{position:relative;width:190px;height:190px}
+.trick .pc{position:absolute}
+.trick .p-bottom{bottom:0;left:50%;transform:translateX(-50%)}
+.trick .p-top{top:0;left:50%;transform:translateX(-50%)}
+.trick .p-left{left:0;top:50%;transform:translateY(-50%)}
+.trick .p-right{right:0;top:50%;transform:translateY(-50%)}
+.upcard{text-align:center;font-weight:800}
+.upcard small{display:block;margin-top:4px;opacity:.9}
+.msg{text-align:center;font-weight:800;font-size:1.02rem;min-height:1.5em;padding:6px 4px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;padding:4px 0 8px}
+.actions button{flex:1 1 30%;font-size:1.05rem}
+.aloneWrap{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800;padding:2px}
+.aloneWrap input{width:24px;height:24px;accent-color:var(--gold)}
+.hand{display:flex;justify-content:center;gap:6px;padding:8px 2px 2px;min-height:118px}
+.playing-card{position:relative;width:64px;height:92px;background:var(--paper);color:var(--ink);border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.4);padding:5px 6px;font-weight:900;text-align:left;flex:0 1 64px}
+.playing-card .r{font-size:1.25rem;line-height:1}
+.playing-card .s{font-size:1.35rem;line-height:1.05}
+.playing-card .big-s{position:absolute;right:5px;bottom:2px;font-size:1.7rem;opacity:.9}
+.playing-card.red{color:var(--red)}
+.playing-card.trumpc{box-shadow:0 0 0 3px var(--gold),0 4px 10px rgba(0,0,0,.4)}
+.playing-card .tb{position:absolute;left:0;right:0;bottom:0;background:var(--gold);color:#3a2a00;font-size:.58rem;text-align:center;border-radius:0 0 10px 10px;padding:1px 0;letter-spacing:.5px}
+.hand .playing-card{height:104px;width:70px;flex-basis:70px}
+.hand .playing-card.legal{transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.45)}
+.hand .playing-card.illegal{opacity:.55}
+.trick .playing-card{width:56px;height:80px}
+.youLabel{text-align:center;font-weight:800}
+.youLabel.turn{color:var(--gold)}
+/* sheet / toast */
+#sheetWrap{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:end center;z-index:50}
+#sheet{background:#fff;color:var(--ink);width:min(560px,100%);max-height:88dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px}
+#sheet h3{margin:0 0 12px;font-size:1.3rem}
+#sheet button{width:100%;margin:5px 0;background:#eef3ee}
+#sheet button.gold{background:linear-gradient(180deg,#ffd95e,var(--gold))}
+#sheet textarea{width:100%;font:inherit;padding:11px;border-radius:12px;border:1px solid #bbb;min-height:90px}
+#sheet select{width:100%;font:inherit;padding:12px;border-radius:12px;margin-bottom:10px}
+.tgl{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;font-weight:800;border-bottom:1px solid #e5e5e5}
+.tgl button{width:auto!important;min-width:92px;margin:0!important}
+.tgl .on{background:#166534!important;color:#fff}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center}
+.net{font-size:.8rem;text-align:center;opacity:.9;font-weight:700}
+@media (max-width:380px){.playing-card{width:56px}.hand .playing-card{width:60px;flex-basis:60px}.trick{width:164px;height:164px}}
+</style>
+</head>
+<body>
+<section id="home" class="wrap">
+  <header>
+    <img class="logo" src="icon-512.png" alt="Kernal Euker logo">
+    <h1>Kernal Euker</h1>
+    <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
+    <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
+    <span class="ver">v1.0.0</span>
+  </header>
+  <div class="card">
+    <label for="nameInput">Your name</label>
+    <input type="text" id="nameInput" maxlength="16" placeholder="e.g. Alex" autocomplete="off">
+    <div class="stack">
+      <button class="gold big" id="btnComputer">▶ Play vs Computer</button>
+      <button class="big" id="btnFriendToggle" aria-expanded="false">👥 Play a Friend</button>
+      <div id="friendBox" class="hidden stack">
+        <button class="gold" id="btnCreate">Create a room &amp; invite</button>
+        <div class="row">
+          <input type="text" id="joinCode" maxlength="6" placeholder="Room code" style="text-transform:uppercase;margin:0" autocomplete="off">
+          <button id="btnJoin" style="flex:0 0 110px">Join</button>
+        </div>
+        <small style="opacity:.9">1–4 friends can play — the computer fills empty seats, and a late friend can take over a computer seat.</small>
+      </div>
+      <button class="ghost big hidden" id="btnResume">↩ Resume game</button>
+      <div class="row">
+        <button class="ghost" id="btnInstall">⬇ Install</button>
+        <button class="ghost" id="btnShare">↗ Share</button>
+      </div>
+      <div class="row">
+        <button class="ghost" id="btnRules">How to play</button>
+        <button class="ghost" id="btnMenuHome">☰ Menu</button>
+      </div>
+    </div>
+  </div>
+  <footer>Kernal Euker v1.0.0 · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+</section>
+
+<section id="game" class="hidden">
+  <div class="topbar">
+    <button class="iconbtn ghost" id="btnMenu" aria-label="Menu">☰</button>
+    <div class="title">Kernal Euker</div>
+    <button class="iconbtn ghost hidden" id="btnInvite" aria-label="Invite">↗</button>
+  </div>
+  <div class="net" id="netStatus"></div>
+  <div class="scorebar">
+    <div class="score"><small id="scoreUsLabel">You &amp; partner</small><b id="scoreUs">0</b></div>
+    <div class="trumpbox"><div class="ts" id="trumpSuit">—</div><small id="trumpLabel">no trump yet</small></div>
+    <div class="score"><small id="scoreThemLabel">Opponents</small><b id="scoreThem">0</b></div>
+  </div>
+  <div class="table" id="table"></div>
+  <div class="msg" id="msg"></div>
+  <div class="aloneWrap hidden" id="aloneWrap"><input type="checkbox" id="aloneChk"><label for="aloneChk" style="margin:0">Go alone (partner sits out — march = 4)</label></div>
+  <div class="actions" id="actions"></div>
+  <div class="youLabel" id="youLabel"></div>
+  <div class="hand" id="hand"></div>
+</section>
+
+<div id="sheetWrap" class="hidden"><div id="sheet"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+"use strict";
+const VERSION="1.0.0";
+const APP_URL="https://kernaleuker.pages.dev/";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// === ENGINE START ===
+// Pure euchre engine — no DOM. Cards: {r:'9'|'10'|'J'|'Q'|'K'|'A', s:'S'|'H'|'D'|'C'}
+const SUITS=["S","H","D","C"];
+const SUIT_GLYPH={S:"♠",H:"♥",D:"♦",C:"♣"};
+const SUIT_NAME={S:"Spades",H:"Hearts",D:"Diamonds",C:"Clubs"};
+const SAME_COLOR={S:"C",C:"S",H:"D",D:"H"};
+const RANKS=["9","10","J","Q","K","A"];
+function cardId(c){return c.r+c.s;}
+function isRightBower(c,trump){return c.r==="J"&&c.s===trump;}
+function isLeftBower(c,trump){return c.r==="J"&&c.s===SAME_COLOR[trump];}
+function effSuit(c,trump){return isLeftBower(c,trump)?trump:c.s;}
+function isTrump(c,trump){return !!trump&&effSuit(c,trump)===trump;}
+// Strength within its effective suit. Trump: right>left>A>K>Q>10>9. Plain: A>K>Q>J>10>9.
+function cardPower(c,trump){
+  if(isRightBower(c,trump))return 100;
+  if(isLeftBower(c,trump))return 99;
+  const plain={A:14,K:13,Q:12,J:11,"10":10,"9":9}[c.r];
+  return isTrump(c,trump)?50+plain:plain;
+}
+function trickWinner(trick,trump){ // trick:[{seat,card}] -> winning seat
+  const led=effSuit(trick[0].card,trump);
+  let best=trick[0];
+  for(const p of trick.slice(1)){
+    const es=effSuit(p.card,trump), bs=effSuit(best.card,trump);
+    if(es===trump&&bs!==trump)best=p;
+    else if(es===bs&&cardPower(p.card,trump)>cardPower(best.card,trump))best=p;
+    else if(bs!==trump&&bs!==led&&es===led)best=p; // unreachable safety
+  }
+  return best.seat;
+}
+function legalCards(hand,trick,trump){
+  if(!trick.length)return hand.slice();
+  const led=effSuit(trick[0].card,trump);
+  const follow=hand.filter(c=>effSuit(c,trump)===led);
+  return follow.length?follow:hand.slice();
+}
+function scoreHand(makerTeam,tricksByTeam,alone){
+  const mt=tricksByTeam[makerTeam];
+  if(mt<3)return{team:1-makerTeam,points:2,label:"Euchred! Defenders score 2."};
+  if(mt===5)return alone?{team:makerTeam,points:4,label:"Lone march! Makers score 4."}:{team:makerTeam,points:2,label:"March! Makers score 2."};
+  return{team:makerTeam,points:1,label:"Makers score 1."};
+}
+function shuffledDeck(rng){
+  const d=[];for(const s of SUITS)for(const r of RANKS)d.push({r,s});
+  for(let i=d.length-1;i>0;i--){const j=Math.floor((rng||Math.random)()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+  return d;
+}
+function newGame(opts){
+  opts=opts||{};
+  return{scores:[0,0],dealer:opts.dealer==null?Math.floor(Math.random()*4):opts.dealer,
+    stickDealer:opts.stickDealer!==false,handNo:0,phase:"lobby",hands:[[],[],[],[]],
+    upcard:null,kitty:[],trump:null,maker:null,alone:false,sittingOut:null,
+    turn:null,leader:null,trick:[],lastTrick:null,tricks:[0,0],message:"",handResult:null,
+    bidCount:0,turnedDown:null};
+}
+function activeSeats(st){return[0,1,2,3].filter(s=>s!==st.sittingOut);}
+function nextSeat(st,from){let s=(from+1)%4;while(s===st.sittingOut)s=(s+1)%4;return s;}
+function dealHand(st,rng){
+  const deck=shuffledDeck(rng);
+  st.hands=[0,1,2,3].map(i=>deck.slice(i*5,i*5+5));
+  st.upcard=deck[20];st.kitty=deck.slice(21);
+  st.trump=null;st.maker=null;st.alone=false;st.sittingOut=null;
+  st.trick=[];st.lastTrick=null;st.tricks=[0,0];st.handResult=null;st.turnedDown=null;
+  st.handNo++;st.phase="bid1";st.bidCount=0;
+  st.turn=(st.dealer+1)%4;st.leader=null;
+  st.message="Order up "+SUIT_GLYPH[st.upcard.s]+" "+SUIT_NAME[st.upcard.s]+" as trump, or pass?";
+  return st;
+}
+function startPlay(st){
+  st.phase="play";
+  st.sittingOut=st.alone?(st.maker+2)%4:null;
+  let lead=(st.dealer+1)%4;if(lead===st.sittingOut)lead=(lead+1)%4;
+  st.leader=lead;st.turn=lead;st.trick=[];
+  st.message=SUIT_NAME[st.trump]+" are trump"+(st.alone?" — maker is going alone!":"")+".";
+}
+function applyBid(st,seat,action){ // action:{type:'pass'|'order'|'call',suit,alone}
+  if(st.turn!==seat)return{ok:false,err:"Not your turn."};
+  if(st.phase==="bid1"){
+    if(action.type==="pass"){
+      st.bidCount++;
+      if(st.bidCount>=4){st.phase="bid2";st.bidCount=0;st.turnedDown=st.upcard.s;st.turn=(st.dealer+1)%4;
+        st.message="Up-card turned down. Call a suit (not "+SUIT_NAME[st.turnedDown]+") or pass.";}
+      else{st.turn=(st.turn+1)%4;st.message="Passed.";}
+      return{ok:true};
+    }
+    if(action.type!=="order")return{ok:false,err:"Order up or pass."};
+    st.trump=st.upcard.s;st.maker=seat;st.alone=!!action.alone;
+    st.hands[st.dealer].push(st.upcard);const up=st.upcard;st.upcard=null;
+    st.phase="discard";st.turn=st.dealer;
+    st.message="Trump is "+SUIT_NAME[st.trump]+". Dealer picks up "+up.r+SUIT_GLYPH[up.s]+" and discards one.";
+    return{ok:true};
+  }
+  if(st.phase==="bid2"){
+    if(action.type==="pass"){
+      if(stickDealerForced(st,seat))return{ok:false,err:"Stick the dealer — you must call a suit."};
+      st.bidCount++;
+      if(st.bidCount>=4){ // redeal, dealer rotates
+        st.dealer=(st.dealer+1)%4;dealHand(st);st.message="Everyone passed — redeal. "+st.message;
+      }else st.turn=(st.turn+1)%4;
+      return{ok:true};
+    }
+    if(action.type!=="call"||!SUITS.includes(action.suit))return{ok:false,err:"Call a suit or pass."};
+    if(action.suit===st.turnedDown)return{ok:false,err:"That suit was turned down."};
+    st.trump=action.suit;st.maker=seat;st.alone=!!action.alone;st.upcard=null;
+    startPlay(st);return{ok:true};
+  }
+  return{ok:false,err:"Not bidding now."};
+}
+function stickDealerForced(st,seat){return st.phase==="bid2"&&st.stickDealer&&seat===st.dealer&&st.bidCount>=3;}
+function applyDiscard(st,seat,card){
+  if(st.phase!=="discard"||st.turn!==seat)return{ok:false,err:"Dealer discards now."};
+  const i=st.hands[seat].findIndex(c=>cardId(c)===cardId(card));
+  if(i<0)return{ok:false,err:"Card not in hand."};
+  st.hands[seat].splice(i,1);startPlay(st);return{ok:true};
+}
+function applyPlay(st,seat,card){
+  if(st.phase!=="play"||st.turn!==seat)return{ok:false,err:"Not your turn."};
+  const hand=st.hands[seat];
+  const i=hand.findIndex(c=>cardId(c)===cardId(card));
+  if(i<0)return{ok:false,err:"Card not in hand."};
+  const legal=legalCards(hand,st.trick,st.trump);
+  if(!legal.some(c=>cardId(c)===cardId(card)))
+    return{ok:false,err:"You must follow suit ("+SUIT_NAME[effSuit(st.trick[0].card,st.trump)]+")."};
+  hand.splice(i,1);st.trick.push({seat,card});
+  const need=activeSeats(st).length;
+  if(st.trick.length>=need){
+    const win=trickWinner(st.trick,st.trump);
+    st.tricks[win%2]++;st.lastTrick={plays:st.trick.slice(),winner:win};
+    st.phase="trickEnd";st.turn=null;st.leader=win;
+    st.message="Trick to seat "+(win+1)+".";
+  }else st.turn=nextSeat(st,seat);
+  return{ok:true};
+}
+function collectTrick(st){
+  if(st.phase!=="trickEnd")return{ok:false};
+  st.trick=[];
+  const played=st.tricks[0]+st.tricks[1];
+  if(played>=5){
+    const res=scoreHand(st.maker%2,st.tricks,st.alone);
+    st.scores[res.team]+=res.points;st.handResult=res;
+    st.phase=(st.scores[0]>=10||st.scores[1]>=10)?"gameEnd":"handEnd";
+    st.turn=null;st.message=res.label;
+  }else{st.phase="play";st.turn=st.leader;}
+  return{ok:true};
+}
+function nextHand(st,rng){
+  if(st.phase==="gameEnd"){st.scores=[0,0];}
+  st.dealer=(st.dealer+1)%4;return dealHand(st,rng);
+}
+// ---- Bot AI ----
+function handStrength(hand,trump,opts){
+  opts=opts||{};let score=0;const bySuit={};
+  for(const c of hand){
+    if(isRightBower(c,trump))score+=3.2;
+    else if(isLeftBower(c,trump))score+=2.7;
+    else if(isTrump(c,trump))score+=({A:1.9,K:1.5,Q:1.2,"10":0.9,"9":0.7}[c.r]||0.8);
+    else if(c.r==="A")score+=1.15;
+    else if(c.r==="K")score+=0.35;
+    const es=effSuit(c,trump);bySuit[es]=(bySuit[es]||0)+1;
+  }
+  const trumpCount=hand.filter(c=>isTrump(c,trump)).length;
+  if(trumpCount>=3)score+=0.7;
+  for(const s of SUITS)if(s!==trump&&!bySuit[s])score+=0.45; // void = ruffing chance
+  if(opts.partnerDealer)score+=0.5; // partner picks up the up-card
+  if(opts.selfDealerPickup)score+=0.8; // I pick up + discard
+  if(opts.opponentDealer)score-=0.45; // don't hand them the card lightly
+  return score;
+}
+function botBid(st,seat){
+  const hand=st.hands[seat];
+  if(st.phase==="bid1"){
+    const t=st.upcard.s;
+    const strength=handStrength(hand,t,{
+      partnerDealer:st.dealer===(seat+2)%4,
+      selfDealerPickup:st.dealer===seat,
+      opponentDealer:st.dealer%2!==seat%2});
+    const upBonus=isRightBower(st.upcard,t)?0.9:st.upcard.r==="A"?0.4:0.15;
+    const total=strength+(st.dealer%2===seat%2?upBonus:-upBonus*0.6);
+    if(total>=4.6)return{type:"order",alone:total>=8.4};
+    return{type:"pass"};
+  }
+  // bid2
+  let best=null,bestScore=-1;
+  for(const s of SUITS){if(s===st.turnedDown)continue;
+    const sc=handStrength(hand,s,{});if(sc>bestScore){bestScore=sc;best=s;}}
+  const forced=stickDealerForced(st,seat);
+  if(forced||bestScore>=4.4)return{type:"call",suit:best,alone:bestScore>=8.2};
+  return{type:"pass"};
+}
+function botDiscard(st,seat){
+  const hand=st.hands[seat],trump=st.trump;
+  const sorted=hand.slice().sort((a,b)=>{
+    const va=(isTrump(a,trump)?10:0)+(a.r==="A"?6:cardPower(a,trump)/10);
+    const vb=(isTrump(b,trump)?10:0)+(b.r==="A"?6:cardPower(b,trump)/10);
+    return va-vb;});
+  // Prefer shedding a lone low off-suit card to create a void.
+  const counts={};for(const c of hand){const e=effSuit(c,trump);counts[e]=(counts[e]||0)+1;}
+  const voidMaker=sorted.find(c=>!isTrump(c,trump)&&c.r!=="A"&&counts[effSuit(c,trump)]===1);
+  return voidMaker||sorted[0];
+}
+function botPlay(st,seat){
+  const hand=st.hands[seat],trump=st.trump;
+  const legal=legalCards(hand,st.trick,trump);
+  const byPower=(a,b)=>cardPower(a,trump)-cardPower(b,trump);
+  const low=legal.slice().sort(byPower)[0];
+  const shed=()=>{ // lowest non-trump if possible, else lowest
+    const nt=legal.filter(c=>!isTrump(c,trump)).sort(byPower);
+    return nt[0]||low;};
+  if(!st.trick.length){ // leading
+    const makerTeam=st.maker%2===seat%2;
+    const trumps=legal.filter(c=>isTrump(c,trump)).sort(byPower);
+    const offAces=legal.filter(c=>!isTrump(c,trump)&&c.r==="A");
+    if(makerTeam&&trumps.length&&st.tricks[0]+st.tricks[1]<3){
+      // Lead trump to draw opponents' trump; lead the right bower if held.
+      const rb=trumps.find(c=>isRightBower(c,trump));
+      if(rb)return rb;
+      if(trumps.length>=2)return trumps[trumps.length-1];
+    }
+    if(offAces.length)return offAces[0];
+    if(!makerTeam&&trumps.length&&legal.length===trumps.length)return trumps[0];
+    return shed();
+  }
+  const winSeat=trickWinner(st.trick,trump);
+  const partnerWinning=winSeat===(seat+2)%4;
+  const lastToPlay=st.trick.length===activeSeats(st).length-1;
+  if(partnerWinning){
+    if(lastToPlay)return shed(); // don't overtrump partner
+    // Second seat-ish: still shed low; partner may hold. Keep trump.
+    return shed();
+  }
+  // Opponent currently winning: try to win as cheaply as possible.
+  const winners=legal.filter(c=>trickWinner(st.trick.concat([{seat,card:c}]),trump)===seat)
+    .sort(byPower);
+  if(winners.length){
+    const led=effSuit(st.trick[0].card,trump);
+    const cheap=winners[0];
+    // Don't burn a bower to win a trick partner (yet to play) might take,
+    // unless we're last or it's cheap trump on an off-suit lead.
+    if(!lastToPlay&&isRightBower(cheap,trump)&&led!==trump&&winners.length===1
+       &&activeSeats(st).includes((seat+2)%4)&&st.trick.length<2)
+      return shed();
+    return cheap;
+  }
+  return shed();
+}
+function botAction(st,seat){
+  if(st.phase==="bid1"||st.phase==="bid2")return{kind:"bid",...botBid(st,seat)};
+  if(st.phase==="discard")return{kind:"discard",card:botDiscard(st,seat)};
+  if(st.phase==="play")return{kind:"play",card:botPlay(st,seat)};
+  return null;
+}
+function applyAction(st,seat,action){
+  if(!action)return{ok:false,err:"No action."};
+  if(action.kind==="bid")return applyBid(st,seat,action);
+  if(action.kind==="discard")return applyDiscard(st,seat,action.card);
+  if(action.kind==="play")return applyPlay(st,seat,action.card);
+  return{ok:false,err:"Unknown action."};
+}
+// Personalized view: only the viewer's own hand is included.
+function viewFor(st,seat,players){
+  return{phase:st.phase,scores:st.scores.slice(),dealer:st.dealer,turn:st.turn,
+    trump:st.trump,maker:st.maker,alone:st.alone,sittingOut:st.sittingOut,
+    upcard:st.upcard,trick:st.trick,lastTrick:st.lastTrick,tricks:st.tricks.slice(),
+    message:st.message,handResult:st.handResult,turnedDown:st.turnedDown,
+    stickDealer:st.stickDealer,handNo:st.handNo,mySeat:seat,
+    myHand:seat==null?[]:st.hands[seat].slice(),
+    handCounts:st.hands.map(h=>h.length),
+    players:players.map(p=>({name:p.name,kind:p.kind}))};
+}
+// === ENGINE END ===
+
+// ---- Settings / persistence ----
+const store={
+  get(k,d){try{const v=localStorage.getItem("ec_"+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem("ec_"+k,JSON.stringify(v));}catch(e){}},
+  del(k){try{localStorage.removeItem("ec_"+k);}catch(e){}}
+};
+let settings=Object.assign({sound:true,vibrate:true,stickDealer:true},store.get("settings",{}));
+function saveSettings(){store.set("settings",settings);}
+let myName=store.get("name","");
+$("nameInput").value=myName;
+function getName(){const n=$("nameInput").value.trim().slice(0,16)||"Player";myName=n;store.set("name",n);return n;}
+
+// ---- Sound / vibration / toast ----
+let audioCtx=null;
+function beep(freq,dur){if(!settings.sound)return;try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=freq||660;o.type="sine";g.gain.value=0.08;
+  o.connect(g);g.connect(audioCtx.destination);o.start();
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+(dur||0.12));
+  o.stop(audioCtx.currentTime+(dur||0.12));}catch(e){}}
+function buzz(ms){if(settings.vibrate&&navigator.vibrate)try{navigator.vibrate(ms||40);}catch(e){}}
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.remove("hidden");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),2600);}
+
+// ---- Sheet ----
+function showSheet(html){$("sheet").innerHTML=html;$("sheetWrap").classList.remove("hidden");}
+function closeSheet(){$("sheetWrap").classList.add("hidden");}
+$("sheetWrap").addEventListener("click",e=>{if(e.target.id==="sheetWrap")closeSheet();});
+
+// ---- Session state ----
+// mode: 'computer' (local host, seat 0) | 'online' (host or guest)
+let mode=null, isHost=false, roomCode=null, mySeat=0;
+let players=null;      // [{name,kind:'human'|'bot',clientId}]
+let game=null;         // host/local authoritative state
+let view=null;         // current personalized view to render
+let clientId=store.get("clientId",null);
+if(!clientId){clientId="c"+Math.random().toString(36).slice(2,12);store.set("clientId",clientId);}
+const BOT_NAMES=["Robo","Maple","Bower","Tricks"];
+let botTimer=null, collectTimer=null;
+
+function persist(){
+  if(mode==="computer"&&game)store.set("save",{mode,game,players});
+  else if(mode==="online")store.set("save",{mode,isHost,roomCode,mySeat,clientId,
+    game:isHost?game:null,players:isHost?players:null,name:myName});
+  refreshResumeBtn();
+}
+function refreshResumeBtn(){
+  const s=store.get("save",null);
+  $("btnResume").classList.toggle("hidden",!s);
+  if(s)$("btnResume").textContent=s.mode==="online"?"↩ Resume room "+s.roomCode:"↩ Resume game";
+}
+function enterGame(){
+  $("home").classList.add("hidden");$("game").classList.remove("hidden");
+  try{sessionStorage.setItem("ec_active","1");}catch(e){}
+  $("btnInvite").classList.toggle("hidden",mode!=="online");
+}
+function leaveToHome(clearSave){
+  stopBots();disconnectMqtt();
+  mode=null;game=null;view=null;players=null;roomCode=null;
+  if(clearSave)store.del("save");
+  try{sessionStorage.removeItem("ec_active");}catch(e){}
+  $("game").classList.add("hidden");$("home").classList.remove("hidden");
+  refreshResumeBtn();
+}
+
+// ---- Local / host engine driving ----
+function currentView(){return viewFor(game,mySeat,players);}
+function publishView(){ // host: send each human their own view; render mine
+  view=currentView();render();
+  if(mode==="online"&&isHost){
+    players.forEach((p,seat)=>{if(p.kind==="human"&&p.clientId&&p.clientId!==clientId)
+      mqttSend("to/"+p.clientId,{type:"view",view:viewFor(game,seat,players),roomCode});});
+  }
+  persist();
+}
+function stopBots(){clearTimeout(botTimer);clearTimeout(collectTimer);}
+function scheduleBots(){
+  stopBots();
+  if(!game||(mode==="online"&&!isHost))return;
+  if(game.phase==="trickEnd"){
+    collectTimer=setTimeout(()=>{collectTrick(game);afterChange();},1250);return;
+  }
+  if(game.turn==null)return;
+  const p=players[game.turn];
+  if(p&&p.kind==="bot"){
+    botTimer=setTimeout(()=>{
+      if(!game||game.turn==null||players[game.turn].kind!=="bot")return;
+      const seat=game.turn,act=botAction(game,seat);
+      const r=applyAction(game,seat,act);
+      if(!r.ok){console.warn("bot illegal",r,act);return;}
+      beep(520,0.07);afterChange();
+    },700);
+  }
+}
+function afterChange(){publishView();scheduleBots();}
+function hostApply(seat,action){
+  if(!game)return{ok:false,err:"No game."};
+  if(action.kind==="nextHand"){
+    if(game.phase!=="handEnd"&&game.phase!=="gameEnd")return{ok:false,err:"Hand not over."};
+    nextHand(game);afterChange();return{ok:true};
+  }
+  if(action.kind==="start"){
+    if(game.phase!=="lobby")return{ok:false,err:"Already started."};
+    dealHand(game);afterChange();return{ok:true};
+  }
+  const r=applyAction(game,seat,action);
+  if(r.ok){beep(action.kind==="play"?740:620,0.08);afterChange();}
+  return r;
+}
+function myAction(action){
+  if(action.kind==="bid")$("aloneChk").checked=false;
+  if(mode==="online"&&!isHost){
+    const id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    pendingAction={id,action,tries:0};
+    sendPendingAction();return;
+  }
+  const r=hostApply(mySeat,action);
+  if(!r.ok)toast(r.err||"Can't do that.");
+}
+let pendingAction=null,pendingTimer=null;
+function sendPendingAction(){
+  if(!pendingAction)return;
+  mqttSend("toHost",{type:"action",clientId,actionId:pendingAction.id,action:pendingAction.action});
+  clearTimeout(pendingTimer);
+  pendingTimer=setTimeout(()=>{
+    if(pendingAction&&pendingAction.tries++<8)sendPendingAction();
+    else if(pendingAction){toast("No answer from host — check connection.");pendingAction=null;}
+  },1600);
+}
+
+// ---- Start modes ----
+function startComputer(saved){
+  mode="computer";isHost=true;mySeat=0;roomCode=null;
+  if(saved){game=saved.game;players=saved.players;}
+  else{
+    players=[{name:getName(),kind:"human",clientId},
+      {name:BOT_NAMES[1],kind:"bot"},{name:BOT_NAMES[2]+" (partner)",kind:"bot"},{name:BOT_NAMES[3],kind:"bot"}];
+    game=newGame({stickDealer:settings.stickDealer});dealHand(game);
+  }
+  enterGame();afterChange();
+}
+function makeRoomCode(){const ch="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";
+  for(let i=0;i<5;i++)s+=ch[Math.floor(Math.random()*ch.length)];return s;}
+function startOnlineHost(saved){
+  mode="online";isHost=true;
+  if(saved){roomCode=saved.roomCode;mySeat=saved.mySeat;game=saved.game;players=saved.players;}
+  else{
+    roomCode=makeRoomCode();mySeat=0;
+    players=[{name:getName(),kind:"human",clientId},
+      {name:BOT_NAMES[1],kind:"bot"},{name:BOT_NAMES[2],kind:"bot"},{name:BOT_NAMES[3],kind:"bot"}];
+    game=newGame({stickDealer:settings.stickDealer}); // lobby until host starts
+    game.message="Waiting room — invite friends, then tap Start. Computer fills empty seats.";
+  }
+  enterGame();connectMqtt();afterChange();startHeartbeat();
+}
+function startOnlineGuest(code){
+  mode="online";isHost=false;roomCode=code;mySeat=null;game=null;players=null;view=null;
+  enterGame();connectMqtt();startHeartbeat();
+  $("msg").textContent="Joining room "+code+"…";
+  sendJoin();joinTimer=setInterval(sendJoin,2500);
+}
+let joinTimer=null;
+function sendJoin(){if(mode==="online"&&!isHost&&mySeat==null)
+  mqttSend("toHost",{type:"join",clientId,name:getName()});}
+
+// ---- MQTT multi-relay (same pattern as Crib Clash) ----
+const MQTT_CDNS=["https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js",
+  "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"];
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker-cn.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+let mqttClients=[],mqttLibPromise=null,netSeq=0,lastHostAt=0,heartbeatTimer=null;
+const seenMsgs=new Set(),seenActions=new Set();
+function loadMqtt(){
+  if(window.mqtt)return Promise.resolve(window.mqtt);
+  if(mqttLibPromise)return mqttLibPromise;
+  mqttLibPromise=new Promise((resolve,reject)=>{
+    let i=0;(function next(){
+      if(i>=MQTT_CDNS.length){mqttLibPromise=null;reject(new Error("mqtt cdn"));return;}
+      const s=document.createElement("script");s.src=MQTT_CDNS[i++];
+      const to=setTimeout(()=>{s.remove();next();},8000);
+      s.onload=()=>{clearTimeout(to);window.mqtt?resolve(window.mqtt):next();};
+      s.onerror=()=>{clearTimeout(to);next();};
+      document.head.appendChild(s);
+    })();
+  });
+  return mqttLibPromise;
+}
+function topic(suffix){return "popmash/kernaleuker/v1/"+roomCode+"/"+suffix;}
+function mqttSend(suffix,obj){
+  obj._mid="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+  const payload=JSON.stringify(obj);
+  mqttClients.filter(e=>e.connected).forEach(e=>{try{e.client.publish(topic(suffix),payload);}catch(err){}});
+}
+function netStatus(txt){$("netStatus").textContent=txt||"";}
+async function connectMqtt(){
+  const seq=++netSeq;disconnectMqtt(true);netSeq=seq;
+  netStatus("Connecting…");
+  let mqtt;try{mqtt=await loadMqtt();}catch(e){netStatus("⚠ Couldn't load connection — check internet.");return;}
+  if(seq!==netSeq)return;
+  BROKERS.forEach(url=>{
+    const client=mqtt.connect(url,{clientId:"ec-"+clientId+"-"+Math.random().toString(36).slice(2,7),
+      reconnectPeriod:3000,connectTimeout:8000,clean:true});
+    const entry={client,url,connected:false};mqttClients.push(entry);
+    client.on("connect",()=>{
+      entry.connected=true;netStatus("Room "+roomCode+" · connected");
+      if(isHost)client.subscribe(topic("toHost"));
+      else client.subscribe(topic("to/"+clientId));
+      if(isHost)publishView();else{sendJoin();
+        if(pendingAction)sendPendingAction();}
+    });
+    client.on("close",()=>{entry.connected=false;
+      if(!mqttClients.some(e=>e.connected))netStatus("Reconnecting…");});
+    client.on("error",()=>{});
+    client.on("message",(t,payload)=>{
+      let msg;try{msg=JSON.parse(payload.toString());}catch(e){return;}
+      if(msg._mid){if(seenMsgs.has(msg._mid))return;seenMsgs.add(msg._mid);
+        if(seenMsgs.size>600)seenMsgs.clear();}
+      handleNetMessage(msg);
+    });
+  });
+}
+function disconnectMqtt(keepSeq){
+  mqttClients.forEach(e=>{try{e.client.end(true);}catch(err){}});
+  mqttClients=[];clearInterval(heartbeatTimer);clearInterval(joinTimer);
+  if(!keepSeq)netSeq++;
+}
+function startHeartbeat(){
+  clearInterval(heartbeatTimer);
+  heartbeatTimer=setInterval(()=>{
+    if(mode!=="online")return;
+    if(isHost)publishView(); // keep guests fresh + prove host alive
+    else{
+      mqttSend("toHost",{type:"ping",clientId,name:myName});
+      if(mySeat!=null&&Date.now()-lastHostAt>16000)netStatus("Waiting for host… (they may be reconnecting)");
+    }
+  },5000);
+}
+function handleNetMessage(msg){
+  if(mode!=="online")return;
+  if(isHost){
+    if(msg.type==="join"||msg.type==="ping"){
+      let seat=players.findIndex(p=>p.clientId===msg.clientId);
+      if(seat<0&&msg.type==="join"){
+        seat=players.findIndex(p=>p.kind==="bot");
+        if(seat<0){mqttSend("to/"+msg.clientId,{type:"full"});return;}
+        players[seat]={name:(msg.name||"Friend").slice(0,16),kind:"human",clientId:msg.clientId};
+        toast(players[seat].name+" joined seat "+(seat+1));
+        if(game)game.message=players[seat].name+" joined — taking over a computer seat.";
+      }
+      if(seat>=0){
+        if(msg.name&&players[seat].kind==="human")players[seat].name=msg.name.slice(0,16);
+        mqttSend("to/"+msg.clientId,{type:"welcome",seat,roomCode});
+        publishView();scheduleBots();
+      }
+    }else if(msg.type==="action"){
+      const seat=players.findIndex(p=>p.clientId===msg.clientId);
+      if(seat<0)return;
+      if(seenActions.has(msg.actionId)){publishView();return;}
+      seenActions.add(msg.actionId);if(seenActions.size>400)seenActions.clear();
+      const r=hostApply(seat,msg.action);
+      mqttSend("to/"+msg.clientId,{type:"ack",actionId:msg.actionId,ok:r.ok,err:r.err||null});
+      if(!r.ok)publishView();
+    }else if(msg.type==="leave"){
+      const seat=players.findIndex(p=>p.clientId===msg.clientId);
+      if(seat>0){const nm=players[seat].name;
+        players[seat]={name:BOT_NAMES[seat],kind:"bot"};
+        if(game)game.message=nm+" left — computer takes their seat.";
+        afterChange();}
+    }
+  }else{
+    lastHostAt=Date.now();
+    if(msg.type==="welcome"){
+      if(mySeat==null){mySeat=msg.seat;clearInterval(joinTimer);toast("You're in seat "+(mySeat+1));persist();}
+      netStatus("Room "+roomCode+" · connected");
+    }else if(msg.type==="view"){
+      view=msg.view;mySeat=view.mySeat;clearInterval(joinTimer);render();persist();
+    }else if(msg.type==="ack"){
+      if(pendingAction&&pendingAction.id===msg.actionId){
+        if(!msg.ok&&msg.err)toast(msg.err);
+        pendingAction=null;clearTimeout(pendingTimer);}
+    }else if(msg.type==="full"){
+      clearInterval(joinTimer);toast("That room is full (4 players).");leaveToHome(true);
+    }
+  }
+}
+window.addEventListener("online",()=>{if(mode==="online")connectMqtt();});
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&mode==="online"&&!mqttClients.some(e=>e.connected))connectMqtt();
+});
+</script>
+<script>
+// ---- Rendering ----
+function cardHTML(c,trump,cls){
+  const red=(c.s==="H"||c.s==="D")?" red":"";
+  const tr=isTrump(c,trump);
+  return '<div class="playing-card'+red+(tr?" trumpc":"")+(cls?" "+cls:"")+'" data-card="'+cardId(c)+'">'
+    +'<div class="r">'+c.r+'</div><div class="s">'+SUIT_GLYPH[c.s]+'</div>'
+    +'<div class="big-s">'+SUIT_GLYPH[c.s]+'</div>'
+    +(tr?'<div class="tb">TRUMP</div>':"")+'</div>';
+}
+function relPos(seat){const d=(seat-mySeat+4)%4;return["bottom","left","top","right"][d];}
+function seatMeta(v,seat){
+  const bits=[];
+  if(v.dealer===seat)bits.push("dealer");
+  if(v.maker===seat)bits.push(v.alone?"★ alone":"★ maker");
+  if(v.sittingOut===seat)bits.push("sitting out");
+  bits.push("tricks "+v.tricks[seat%2]);
+  return bits.join(" · ");
+}
+let lastRenderSig="",lastTurnKey="";
+function render(){
+  const v=view;if(!v||mySeat==null)return;
+  const sig=JSON.stringify(v)+"|"+mode+"|"+isHost;
+  if(sig===lastRenderSig)return; // heartbeat views must not eat taps
+  lastRenderSig=sig;
+  const myTeam=mySeat%2;
+  $("scoreUs").textContent=v.scores[myTeam];
+  $("scoreThem").textContent=v.scores[1-myTeam];
+  $("scoreUsLabel").textContent="You & partner · tricks "+v.tricks[myTeam];
+  $("scoreThemLabel").textContent="Opponents · tricks "+v.tricks[1-myTeam];
+  if(v.trump){$("trumpSuit").textContent=SUIT_GLYPH[v.trump];
+    $("trumpSuit").style.color=(v.trump==="H"||v.trump==="D")?"#ffb3b3":"#fff";
+    $("trumpLabel").textContent=SUIT_NAME[v.trump]+" trump";}
+  else{$("trumpSuit").textContent="—";$("trumpLabel").textContent="no trump yet";}
+  // table seats (top/left/right) + center
+  let html="";
+  [1,2,3].forEach(off=>{
+    const seat=(mySeat+off)%4,pos=relPos(seat),p=v.players[seat];
+    const backs="🂠".repeat(Math.min(v.handCounts[seat],6));
+    html+='<div class="seat '+pos+(v.turn===seat?" turn":"")+'">'
+      +'<span class="nm">'+esc(p.name)+(p.kind==="bot"?" 🤖":"")+'</span>'
+      +'<div class="meta">'+seatMeta(v,seat)+'</div>'
+      +'<div class="backs">'+(v.sittingOut===seat?"💤":backs)+'</div></div>';
+  });
+  html+='<div class="center">';
+  if((v.phase==="bid1"||v.phase==="bid2")&&v.upcard){
+    html+='<div class="upcard">'+cardHTML(v.upcard,null)
+      +'<small>'+(v.phase==="bid1"?"Up-card":"Turned down")+'</small></div>';
+  }else{
+    const plays=v.trick.length?v.trick:(v.phase==="trickEnd"&&v.lastTrick?v.lastTrick.plays:[]);
+    html+='<div class="trick">'+plays.map(p=>
+      '<div class="pc p-'+relPos(p.seat)+'">'+cardHTML(p.card,v.trump)+'</div>').join("")+'</div>';
+  }
+  html+="</div>";
+  $("table").innerHTML=html;
+  // message
+  let msg=v.message||"";
+  if(v.phase==="lobby")msg=mode==="online"
+    ?(isHost?"Room "+roomCode+" — share the invite, then Start. Computer fills empty seats."
+            :"Waiting for the host to start…")
+    :msg;
+  else if(v.phase==="handEnd"||v.phase==="gameEnd"){
+    const res=v.handResult;
+    msg=(res?res.label+" ":"")+"Score "+v.scores[myTeam]+"–"+v.scores[1-myTeam]+".";
+    if(v.phase==="gameEnd")msg+=" "+(v.scores[myTeam]>=10?"🏆 You win the game!":"Opponents win the game.");
+  }else if(v.turn===mySeat){
+    msg={bid1:"Your bid: order up "+(v.upcard?SUIT_GLYPH[v.upcard.s]:"")+" or pass?",
+      bid2:"Your bid: call trump"+(v.stickDealer&&v.dealer===mySeat?" (stick the dealer — you must call)":"")+" or pass?",
+      discard:"You picked up the up-card — tap one card to discard.",
+      play:"Your turn — tap a card."}[v.phase]||msg;
+  }else if(v.turn!=null&&v.players[v.turn]){
+    msg=v.players[v.turn].name+"'s turn…"+(v.trump?" Trump: "+SUIT_GLYPH[v.trump]+" "+SUIT_NAME[v.trump]+".":"");
+  }
+  $("msg").textContent=msg;
+  // actions
+  const act=$("actions");act.innerHTML="";
+  const myTurn=v.turn===mySeat;
+  $("aloneWrap").classList.toggle("hidden",!(myTurn&&(v.phase==="bid1"||v.phase==="bid2")));
+  const addBtn=(label,cls,fn)=>{const b=document.createElement("button");
+    b.textContent=label;if(cls)b.className=cls;b.onclick=fn;act.appendChild(b);return b;};
+  if(v.phase==="lobby"&&mode==="online"&&isHost){
+    addBtn("▶ Start game","gold",()=>myAction({kind:"start"}));
+    addBtn("↗ Invite friends","",inviteFriends);
+  }else if(v.phase==="lobby"&&mode==="online"){
+    addBtn("↗ Invite friends","",inviteFriends);
+  }
+  if(myTurn&&v.phase==="bid1"){
+    addBtn("Order up "+SUIT_GLYPH[v.upcard.s],"gold",
+      ()=>myAction({kind:"bid",type:"order",alone:$("aloneChk").checked}));
+    addBtn("Pass","ghost",()=>myAction({kind:"bid",type:"pass"}));
+  }
+  if(myTurn&&v.phase==="bid2"){
+    SUITS.filter(s=>s!==v.turnedDown).forEach(s=>{
+      const b=addBtn("Call "+SUIT_GLYPH[s]+" "+SUIT_NAME[s],"gold",
+        ()=>myAction({kind:"bid",type:"call",suit:s,alone:$("aloneChk").checked}));
+      if(s==="H"||s==="D")b.style.color="#c0272d";
+    });
+    if(!(v.stickDealer&&v.dealer===mySeat))
+      addBtn("Pass","ghost",()=>myAction({kind:"bid",type:"pass"}));
+  }
+  if(v.phase==="handEnd"){
+    if(mode==="computer"||isHost)addBtn("Next hand ▶","gold",()=>myAction({kind:"nextHand"}));
+    else act.innerHTML="<div style='font-weight:800'>Waiting for host to deal the next hand…</div>";
+  }
+  if(v.phase==="gameEnd"){
+    if(mode==="computer"||isHost)addBtn("🔁 Rematch","gold",()=>myAction({kind:"nextHand"}));
+    else act.innerHTML="<div style='font-weight:800'>Waiting for host to start a rematch…</div>";
+    addBtn("Home","ghost",()=>{if(mode==="online"&&!isHost)mqttSend("toHost",{type:"leave",clientId});leaveToHome(true);});
+  }
+  // my hand
+  const handEl=$("hand");handEl.innerHTML="";
+  const sorted=v.myHand.slice().sort((a,b)=>{
+    const ea=v.trump?effSuit(a,v.trump):a.s,eb=v.trump?effSuit(b,v.trump):b.s;
+    if(ea!==eb)return SUITS.indexOf(ea)-SUITS.indexOf(eb);
+    return cardPower(b,v.trump)-cardPower(a,v.trump);});
+  let legalIds=null;
+  if(myTurn&&v.phase==="play")legalIds=new Set(legalCards(v.myHand,v.trick,v.trump).map(cardId));
+  if(myTurn&&v.phase==="discard")legalIds=new Set(v.myHand.map(cardId));
+  sorted.forEach(c=>{
+    const wrap=document.createElement("div");
+    const cls=legalIds?(legalIds.has(cardId(c))?"legal":"illegal"):"";
+    wrap.innerHTML=cardHTML(c,v.trump,cls);
+    const el=wrap.firstChild;
+    el.onclick=()=>{
+      if(!myTurn){toast("Not your turn yet.");return;}
+      if(v.phase==="discard"){myAction({kind:"discard",card:c});return;}
+      if(v.phase==="play"){
+        if(legalIds&&!legalIds.has(cardId(c))){
+          toast("You must follow suit ("+SUIT_NAME[effSuit(v.trick[0].card,v.trump)]+")."
+            +(isLeftBower(c,v.trump)?" The left bower counts as trump.":""));buzz(80);return;}
+        buzz(25);myAction({kind:"play",card:c});
+      }
+    };
+    handEl.appendChild(el);
+  });
+  const me=v.players[mySeat];
+  $("youLabel").textContent=(me?me.name:"You")+" · "+seatMeta(v,mySeat)+(myTurn?" · YOUR TURN":"");
+  $("youLabel").className="youLabel"+(myTurn?" turn":"");
+  const turnKey=v.phase+"|"+v.turn+"|"+v.handNo+"|"+(v.tricks[0]+v.tricks[1])+"|"+v.trick.length;
+  if(myTurn&&turnKey!==lastTurnKey)buzz(30);
+  lastTurnKey=turnKey;
+}
+
+// ---- Invite / share / install ----
+function inviteLink(){return APP_URL+"?room="+roomCode;}
+async function shareText(title,text,url){
+  if(navigator.share){try{await navigator.share({title,text,url});return;}catch(e){if(e.name==="AbortError")return;}}
+  try{await navigator.clipboard.writeText(text+" "+url);toast("Link copied — paste it to your friend.");}
+  catch(e){showSheet("<h3>"+esc(title)+"</h3><p>Copy this link:</p><textarea readonly>"+esc(url)+"</textarea>"
+    +'<button class="gold" onclick="closeSheet()">Done</button>');}
+}
+function inviteFriends(){shareText("Kernal Euker","Play Kernal Euker with me — room "+roomCode+":",inviteLink());}
+$("btnInvite").onclick=inviteFriends;
+$("btnShare").onclick=()=>shareText("Kernal Euker","Play Kernal Euker with me:",APP_URL);
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;});
+$("btnInstall").onclick=async()=>{
+  if(deferredInstall){deferredInstall.prompt();deferredInstall=null;return;}
+  const ua=navigator.userAgent;
+  if(/iPhone|iPad|iPod/.test(ua))
+    showSheet('<div style="text-align:center"><img src="icon-192.png" style="width:72px;border-radius:16px"><h3>Install Kernal Euker</h3>'
+      +'<p>Tap <b>Share ⬆</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>'
+      +'<button class="gold" onclick="closeSheet()">Got it</button></div>');
+  else showSheet("<h3>Install Kernal Euker</h3><p>Open your browser menu <b>⋮</b> and tap <b>Install app</b> / <b>Add to Home screen</b>.</p>"
+    +'<button class="gold" onclick="closeSheet()">Got it</button>');
+};
+
+// ---- Rules / menu / support ----
+function showRules(){
+  showSheet(`<h3>How to play Kernal Euker</h3>
+  <p><b>Partners sit across.</b> 24 cards (9–A). Everyone gets 5; one card is turned up.</p>
+  <p><b>Bidding:</b> Round 1 — order up the up-card's suit as trump (dealer picks it up and discards) or pass. Round 2 — call any other suit or pass.${settings.stickDealer?" <b>Stick the dealer</b> is ON: if everyone passes, the dealer must call.":""}</p>
+  <p><b>Bowers:</b> The jack of trump (<b>right bower</b>) is the highest card. The jack of the same colour (<b>left bower</b>) is second — and it <b>counts as trump suit</b>, not its printed suit. Trump order: J, other J, A, K, Q, 10, 9.</p>
+  <p><b>Play:</b> Follow suit if you can. Highest trump wins the trick, otherwise the highest card of the suit led. Winner leads next.</p>
+  <p><b>Scoring (first to 10):</b> Makers take 3–4 tricks = 1 point; all 5 (march) = 2. Makers take under 3 = <b>euchred</b>, defenders score 2. <b>Going alone:</b> partner sits out; 3–4 tricks = 1, march = 4, euchred = 2 to defenders.</p>
+  <button class="gold" onclick="closeSheet()">Got it</button>`);
+}
+$("btnRules").onclick=showRules;
+function toggleRow(label,key){
+  return '<div class="tgl"><span>'+label+'</span><button data-tgl="'+key+'" class="'+(settings[key]?"on":"")+'">'
+    +(settings[key]?"ON":"OFF")+"</button></div>";
+}
+function showMenu(){
+  const inGame=mode!=null;
+  showSheet("<h3>☰ Menu</h3>"
+    +toggleRow("🔊 Sound","sound")
+    +toggleRow("📳 Vibration","vibrate")
+    +toggleRow("📌 Stick the dealer","stickDealer")
+    +'<p style="opacity:.75;font-size:.9rem">Stick-the-dealer applies to your next new game / room you host.</p>'
+    +(inGame&&view&&view.lastTrick?'<button id="mLast">🃏 Last trick</button>':"")
+    +'<button id="mRules">How to play</button>'
+    +'<button id="mSupport">✉ Support &amp; Feedback</button>'
+    +(inGame?'<button id="mHome">🏠 Leave game (back to home)</button>':"")
+    +'<button class="gold" onclick="closeSheet()">Close</button>'
+    +'<p style="text-align:center;opacity:.7">Kernal Euker v'+VERSION+'</p>');
+  document.querySelectorAll("[data-tgl]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.tgl;settings[k]=!settings[k];saveSettings();showMenu();});
+  $("mRules").onclick=showRules;
+  $("mSupport").onclick=showSupport;
+  const last=$("mLast");if(last)last.onclick=showLastTrick;
+  const home=$("mHome");if(home)home.onclick=()=>{
+    if(mode==="online"&&!isHost)mqttSend("toHost",{type:"leave",clientId});
+    closeSheet();leaveToHome(true);};
+}
+$("btnMenu").onclick=showMenu;
+$("btnMenuHome").onclick=showMenu;
+function showLastTrick(){
+  const lt=view&&view.lastTrick;if(!lt)return;
+  const rows=lt.plays.map(p=>"<p>"+esc(view.players[p.seat].name)+": <b>"+p.card.r+SUIT_GLYPH[p.card.s]+"</b>"
+    +(p.seat===lt.winner?" — won the trick 🏆":"")+"</p>").join("");
+  showSheet("<h3>Last trick</h3>"+rows+'<button class="gold" onclick="closeSheet()">Close</button>');
+}
+function showSupport(){
+  showSheet(`<h3>Support &amp; Feedback</h3>
+  <label>What's this about?</label>
+  <select id="supType"><option>Bug</option><option>Idea</option><option>Help</option><option>Other</option></select>
+  <label>Your message</label>
+  <textarea id="supMsg" placeholder="Tell us what happened…"></textarea>
+  <button class="gold" id="supSend">✉ Open my email to send</button>
+  <button id="supCopy">📋 Copy instead</button>
+  <button onclick="closeSheet()">Cancel</button>`);
+  const build=()=>{
+    const type=$("supType").value,msg=$("supMsg").value.trim();
+    const subject="Kernal Euker "+type+" (v"+VERSION+")";
+    const body=msg+"\n\n—\nApp: Kernal Euker v"+VERSION+"\nDevice: "+navigator.userAgent
+      +"\nScreen: "+screen.width+"x"+screen.height;
+    return{subject,body};
+  };
+  $("supSend").onclick=()=>{const{subject,body}=build();
+    location.href="mailto:gregorykarras7@gmail.com?subject="+encodeURIComponent(subject)
+      +"&body="+encodeURIComponent(body);};
+  $("supCopy").onclick=async()=>{const{subject,body}=build();
+    try{await navigator.clipboard.writeText(subject+"\n\n"+body);
+      toast("Copied — paste it into an email to gregorykarras7@gmail.com");}
+    catch(e){toast("Couldn't copy on this browser.");}};
+}
+
+// ---- Home wiring ----
+$("btnComputer").onclick=()=>{getName();store.del("save");startComputer();};
+$("btnFriendToggle").onclick=()=>{
+  const box=$("friendBox"),open=box.classList.toggle("hidden")===false;
+  $("btnFriendToggle").setAttribute("aria-expanded",open);
+};
+$("btnCreate").onclick=()=>{getName();store.del("save");startOnlineHost();};
+$("btnJoin").onclick=()=>{
+  const code=$("joinCode").value.trim().toUpperCase();
+  if(code.length<4){toast("Enter the room code from your friend.");return;}
+  getName();store.del("save");startOnlineGuest(code);
+};
+$("btnResume").onclick=()=>{
+  const s=store.get("save",null);if(!s){refreshResumeBtn();return;}
+  if(s.mode==="computer")startComputer(s);
+  else if(s.isHost)startOnlineHost(s);
+  else startOnlineGuest(s.roomCode);
+};
+$("nameInput").addEventListener("change",getName);
+
+// ---- Boot: home first; invite link pre-fills join; refresh mid-game resumes ----
+(function boot(){
+  refreshResumeBtn();
+  const q=new URLSearchParams(location.search);
+  const room=(q.get("room")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+  if(room){
+    $("friendBox").classList.remove("hidden");
+    $("btnFriendToggle").setAttribute("aria-expanded","true");
+    $("joinCode").value=room;
+    toast("Room "+room+" — add your name and tap Join.");
+    return; // never drop straight into a live room
+  }
+  let active=false;try{active=sessionStorage.getItem("ec_active")==="1";}catch(e){}
+  const s=store.get("save",null);
+  if(active&&s){ // refresh mid-game: stay in the game, newest version
+    if(s.mode==="computer")startComputer(s);
+    else if(s.isHost)startOnlineHost(s);
+    else startOnlineGuest(s.roomCode);
+  }
+})();
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+<!-- Source tagging: ?src=facebook|reddit|... first-touch + GoatCounter /src/ hit -->
+<script>
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var raw=(q.get('src')||q.get('utm_source')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32);
+    if(!raw)return;
+    try{
+      if(!localStorage.getItem('ec_src'))localStorage.setItem('ec_src',raw);
+    }catch(e){}
+    var path='/src/kernaleuker/'+raw,tries=0;
+    (function send(){
+      if(window.goatcounter&&typeof window.goatcounter.count==='function'){
+        window.goatcounter.count({path:path,title:'Source tag'});
+      }else if(tries++<100){setTimeout(send,100);}
+    })();
+    try{q.delete('src');q.delete('utm_source');
+      var qs=q.toString();
+      history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+    }catch(e){}
+  }catch(e){}
+})();
+</script>
+<script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Kernal Euker
+
+Free Ontario euchre for phones — partners, bowers and loners, first to 10.
+Part of the PopMash family of games.
+
+Hosting: GitHub repo `gregorykarras7-sudo/kernal-euker` + Cloudflare Pages project `kernaleuker` (branch `main`, no build command, output `/`).
+
+**Play:** https://kernaleuker.pages.dev/
+
+## Modes
+- **Play vs Computer** — you + a computer partner vs two computer opponents.
+- **Play a Friend** — create a room, share the invite link/code; 1–4 humans,
+  computer fills empty seats, late joiners take over a computer seat.
+
+## Rules implemented
+24-card deck (9–A), 5 cards each, up-card bidding round 1 (order up / pass,
+dealer picks up and discards) and round 2 (call a suit, turned-down suit
+excluded), stick-the-dealer setting (default ON), right/left bowers (left
+bower counts as trump), follow suit, going alone, scoring 1 / 2 (march) /
+2 to defenders (euchred) / 4 (lone march), first team to 10, rematch.
+
+## Tech
+Single-file `index.html`, no build step, no sign-up. Online rooms use
+host-authoritative multi-relay MQTT (same pattern as Crib Clash); each
+player only ever receives their own hand. PWA: installable, auto-updating,
+refresh mid-game keeps you in the game.
+
+Version: v1.0.0
