@@ -3,7 +3,7 @@
 // (unpkg/jsdelivr/cdnjs — never cached here, so a stale/broken copy can't stick),
 // and the MQTT relay websocket are never intercepted, so
 // online play is unaffected.
-const CACHE = 'kernal-euker-v1.0.4';
+const CACHE = 'kernal-euker-v1.0.5';
 const PRECACHE = [
   './',
   './index.html',
