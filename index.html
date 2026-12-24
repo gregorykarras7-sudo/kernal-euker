@@ -103,6 +103,15 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
 .tgl .on{background:#166534!important;color:#fff}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center}
 .net{font-size:.8rem;text-align:center;opacity:.9;font-weight:700}
+.coach{background:linear-gradient(180deg,rgba(255,217,94,.96),rgba(245,197,66,.94));color:#3a2a00;border-radius:16px;padding:11px 13px;margin:6px 0;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.coach b{font-size:1.02rem}.coach .coachBtns{display:flex;gap:8px;margin-top:8px}
+.coach .coachBtns button{flex:1;min-height:44px;padding:9px 10px;background:rgba(255,255,255,.75)}
+.coach .coachBtns button.exit{background:rgba(58,42,0,.85);color:#fff}
+.hand .playing-card.coachPick{outline:4px solid #fff;outline-offset:2px;animation:coachPulse 1s ease-in-out infinite}
+@keyframes coachPulse{50%{transform:translateY(-16px) scale(1.05)}}
+.actions button.coachPick{outline:4px solid #fff;outline-offset:2px}
+#sheet h4{margin:16px 0 5px;font-size:1.08rem}#sheet p{line-height:1.45;margin:7px 0}
+#sheet ul{margin:6px 0 10px;padding-left:22px;line-height:1.45}
 @media (max-width:480px){.trick{width:168px;height:168px}.trick .playing-card{width:50px;height:72px}.seat .nm{font-size:.8rem;padding:3px 7px}.seat .meta{font-size:.68rem}.backs{font-size:.9rem}}
 @media (max-width:380px){.playing-card{width:56px}.hand .playing-card{width:60px;flex-basis:60px}.trick{width:156px;height:156px}}
 </style>
@@ -114,7 +123,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.0.1</span>
+    <span class="ver">v1.0.2</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -141,7 +150,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.0.1 · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.0.2 · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -157,6 +166,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
     <div class="score"><small id="scoreThemLabel">Opponents</small><b id="scoreThem">0</b></div>
   </div>
   <div class="table" id="table"></div>
+  <div class="coach hidden" id="coach"></div>
   <div class="msg" id="msg"></div>
   <div class="aloneWrap hidden" id="aloneWrap"><input type="checkbox" id="aloneChk"><label for="aloneChk" style="margin:0">Go alone (partner sits out — march = 4)</label></div>
   <div class="actions" id="actions"></div>
@@ -169,7 +179,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}
 
 <script>
 "use strict";
-const VERSION="1.0.1";
+const VERSION="1.0.2";
 const APP_URL="https://kernaleuker.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -322,6 +332,25 @@ function collectTrick(st){
 function nextHand(st,rng){
   if(st.phase==="gameEnd"){st.scores=[0,0];}
   st.dealer=(st.dealer+1)%4;return dealHand(st,rng);
+}
+// Stacked teaching deal for Practice Hand: seat 0 is dealt a clear
+// order-up hand (both bowers + trump ace + off-suit ace), dealer is seat 3
+// so the learner bids first. Up-card is 9 of hearts.
+function practiceDeal(st){
+  const C=(r,s)=>({r,s});
+  st.scores=[0,0];st.dealer=3;st.handNo=1;
+  st.hands=[
+    [C("J","H"),C("J","D"),C("A","H"),C("A","S"),C("9","C")],
+    [C("K","H"),C("Q","H"),C("10","H"),C("K","S"),C("Q","S")],
+    [C("A","D"),C("K","D"),C("A","C"),C("K","C"),C("10","S")],
+    [C("9","D"),C("Q","D"),C("10","C"),C("Q","C"),C("J","C")]
+  ];
+  st.upcard=C("9","H");st.kitty=[C("J","S"),C("9","S"),C("10","D")];
+  st.trump=null;st.maker=null;st.alone=false;st.sittingOut=null;
+  st.trick=[];st.lastTrick=null;st.tricks=[0,0];st.handResult=null;st.turnedDown=null;
+  st.phase="bid1";st.bidCount=0;st.turn=0;st.leader=null;
+  st.message="Practice hand — order up hearts, or pass?";
+  return st;
 }
 // ---- Bot AI ----
 function handStrength(hand,trump,opts){
@@ -507,7 +536,8 @@ function leaveToHome(clearSave){
   stopBots();disconnectMqtt();
   mode=null;game=null;view=null;players=null;roomCode=null;
   if(clearSave)store.del("save");
-  try{sessionStorage.removeItem("ec_active");}catch(e){}
+  try{sessionStorage.removeItem("ec_active");sessionStorage.removeItem("ec_practice");}catch(e){}
+  coachDismissedKey="";$("coach").classList.add("hidden");
   $("game").classList.add("hidden");$("home").classList.remove("hidden");
   refreshResumeBtn();
 }
@@ -586,6 +616,18 @@ function startComputer(saved){
       {name:BOT_NAMES[1],kind:"bot"},{name:BOT_NAMES[2],kind:"bot"},{name:BOT_NAMES[3],kind:"bot"}];
     game=newGame({stickDealer:settings.stickDealer});dealHand(game);
   }
+  enterGame();afterChange();
+}
+function startPractice(){
+  if(mode==="online"&&!isHost)mqttSend("toHost",{type:"leave",clientId});
+  stopBots();disconnectMqtt();
+  mode="practice";isHost=true;mySeat=0;roomCode=null;
+  players=[{name:getName(),kind:"human",clientId},
+    {name:BOT_NAMES[1],kind:"bot"},{name:BOT_NAMES[2],kind:"bot"},{name:BOT_NAMES[3],kind:"bot"}];
+  game=newGame({stickDealer:true});practiceDeal(game);
+  coachDismissedKey="";
+  try{sessionStorage.setItem("ec_practice","1");}catch(e){}
+  netStatus("🎓 Practice hand — just for learning, score doesn't count");
   enterGame();afterChange();
 }
 function makeRoomCode(){const ch="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";
@@ -825,8 +867,9 @@ function render(){
     addBtn("↗ Invite friends","",inviteFriends);
   }
   if(myTurn&&v.phase==="bid1"){
-    addBtn("Order up "+SUIT_GLYPH[v.upcard.s],"gold",
+    const ob=addBtn("Order up "+SUIT_GLYPH[v.upcard.s],"gold",
       ()=>myAction({kind:"bid",type:"order",alone:$("aloneChk").checked}));
+    if(mode==="practice")ob.classList.add("coachPick");
     addBtn("Pass","ghost",()=>myAction({kind:"bid",type:"pass"}));
   }
   if(myTurn&&v.phase==="bid2"){
@@ -838,11 +881,17 @@ function render(){
     if(!(v.stickDealer&&v.dealer===mySeat))
       addBtn("Pass","ghost",()=>myAction({kind:"bid",type:"pass"}));
   }
-  if(v.phase==="handEnd"){
+  if(mode==="practice"&&(v.phase==="handEnd"||v.phase==="gameEnd")){
+    addBtn("🎓 Practice again","gold",startPractice);
+    addBtn("▶ Play vs Computer","",()=>{store.del("save");startComputer();});
+    addBtn("👥 Play a Friend","ghost",()=>{leaveToHome(false);
+      $("friendBox").classList.remove("hidden");
+      $("btnFriendToggle").setAttribute("aria-expanded","true");});
+  }else if(v.phase==="handEnd"){
     if(mode==="computer"||isHost)addBtn("Next hand ▶","gold",()=>myAction({kind:"nextHand"}));
     else act.innerHTML="<div style='font-weight:800'>Waiting for host to deal the next hand…</div>";
   }
-  if(v.phase==="gameEnd"){
+  if(v.phase==="gameEnd"&&mode!=="practice"){
     if(mode==="computer"||isHost)addBtn("🔁 Rematch","gold",()=>myAction({kind:"nextHand"}));
     else act.innerHTML="<div style='font-weight:800'>Waiting for host to start a rematch…</div>";
     addBtn("Home","ghost",()=>{if(mode==="online"&&!isHost)mqttSend("toHost",{type:"leave",clientId});leaveToHome(true);});
@@ -856,9 +905,12 @@ function render(){
   let legalIds=null;
   if(myTurn&&v.phase==="play")legalIds=new Set(legalCards(v.myHand,v.trick,v.trump).map(cardId));
   if(myTurn&&v.phase==="discard")legalIds=new Set(v.myHand.map(cardId));
+  const coachCard=(mode==="practice"&&myTurn&&v.phase==="play"&&game)
+    ?botPlay(game,mySeat):null;
   sorted.forEach(c=>{
     const wrap=document.createElement("div");
-    const cls=legalIds?(legalIds.has(cardId(c))?"legal":"illegal"):"";
+    const cls=(legalIds?(legalIds.has(cardId(c))?"legal":"illegal"):"")
+      +(coachCard&&cardId(coachCard)===cardId(c)?" coachPick":"");
     wrap.innerHTML=cardHTML(c,v.trump,cls);
     const el=wrap.firstChild;
     el.onclick=()=>{
@@ -876,6 +928,7 @@ function render(){
   const me=v.players[mySeat];
   $("youLabel").textContent=(me?me.name:"You")+" · "+seatMeta(v,mySeat)+(myTurn?" · YOUR TURN":"");
   $("youLabel").className="youLabel"+(myTurn?" turn":"");
+  updateCoach(v);
   const turnKey=v.phase+"|"+v.turn+"|"+v.handNo+"|"+(v.tricks[0]+v.tricks[1])+"|"+v.trick.length;
   if(myTurn&&turnKey!==lastTurnKey)buzz(30);
   lastTurnKey=turnKey;
@@ -906,14 +959,113 @@ $("btnInstall").onclick=async()=>{
 };
 
 // ---- Rules / menu / support ----
+// ---- Practice coach ----
+let coachDismissedKey="";
+function cardName(c,trump){
+  let n=c.r+SUIT_GLYPH[c.s];
+  if(trump&&isRightBower(c,trump))n+=" (right bower — highest card)";
+  else if(trump&&isLeftBower(c,trump))n+=" (left bower — 2nd highest, counts as trump)";
+  else if(trump&&isTrump(c,trump))n+=" (trump)";
+  return n;
+}
+function coachPrompt(v){
+  if(mode!=="practice"||!game)return null;
+  const key=v.phase+"|"+v.turn+"|"+(v.tricks[0]+v.tricks[1])+"|"+v.trick.length+"|"+v.myHand.length;
+  let title="",body="";
+  if(v.phase==="bid1"&&v.turn===mySeat){
+    title="🎓 Coach: this is a great hand — order it up!";
+    body="The up-card is 9♥, so ordering up makes <b>hearts trump</b>. Look at your hand: J♥ is the <b>right bower</b> (highest card in the game), J♦ is the <b>left bower</b> (second highest — it counts as hearts, not diamonds), plus A♥ and the off-suit A♠. Right bower + another trump + an off-suit ace is a solid call. Tap <b>Order up ♥</b>. (Leave “go alone” off for now — your partner Bower can help.)";
+  }else if(v.phase==="discard"){
+    title="🎓 Coach: dealer picks up";
+    body="You ordered hearts up, so the dealer (Tricks) picks up the 9♥ and throws one card away. Your team — you and Bower across from you — are the <b>makers</b>: you need at least <b>3 of the 5 tricks</b>. All 5 is a <b>march</b> (2 points); under 3 and you're <b>euchred</b> (they get 2).";
+  }else if(v.phase==="trickEnd"&&v.lastTrick){
+    const lt=v.lastTrick,winCard=lt.plays.find(p=>p.seat===lt.winner).card;
+    const led=effSuit(lt.plays[0].card,v.trump);
+    const why=isTrump(winCard,v.trump)
+      ?"Trump beats every other suit, and "+cardName(winCard,v.trump)+" was the highest trump played."
+      :"No trump was played, so the highest card of the suit led ("+SUIT_NAME[led]+") wins — that was "+cardName(winCard,v.trump)+".";
+    title="🎓 Coach: "+(lt.winner===mySeat?"you took that trick!":v.players[lt.winner].name+" took that trick.");
+    body=why+" Tricks so far — your team "+v.tricks[mySeat%2]+", opponents "+v.tricks[1-(mySeat%2)]+". The trick winner leads the next one.";
+  }else if(v.phase==="play"&&v.turn===mySeat){
+    const pick=botPlay(game,mySeat);
+    title="🎓 Coach: your turn";
+    if(!v.trick.length){
+      body="You lead. Your team called trump, so <b>leading trump</b> pulls the opponents' trump out and makes your aces safe later. The glowing card, <b>"+cardName(pick,v.trump)+"</b>, is the suggested lead — but the choice is yours.";
+    }else{
+      const led=effSuit(v.trick[0].card,v.trump);
+      const mustFollow=v.myHand.some(c=>effSuit(c,v.trump)===led);
+      const winSeat=trickWinner(v.trick,v.trump);
+      body=(mustFollow
+        ?"<b>"+SUIT_NAME[led]+"</b> were led, and you must <b>follow suit</b> if you can (the raised cards are legal; the left bower counts as trump, not its printed suit). "
+        :"You have no "+SUIT_NAME[led]+", so you may play anything — <b>trumping in</b> steals the trick, or throw away a low card. ")
+        +(winSeat===(mySeat+2)%4
+          ?"Your partner is winning this trick right now, so don't waste a big card — shed something low. "
+          :"An opponent is winning, so winning it back cheaply is good. ")
+        +"Suggested: <b>"+cardName(pick,v.trump)+"</b> (glowing).";
+    }
+  }else if(v.phase==="play"){
+    title="🎓 Coach: watch the trick";
+    body=v.players[v.turn].name+" is playing. Remember: everyone must <b>follow suit</b> if they can, the highest <b>trump</b> wins, otherwise the highest card of the suit led. Watch for the bowers — once both are gone, the trump ace is boss.";
+  }else if(v.phase==="handEnd"||v.phase==="gameEnd"){
+    const mt=v.tricks[mySeat%2];
+    title="🎓 Practice hand done — recap";
+    body="Your team took <b>"+mt+" of 5 tricks</b>. "
+      +(mt===5?"That's a <b>march</b>: 2 points. If you'd gone <b>alone</b> (partner sits out) a march pays 4 — worth it only with a monster hand, since it's 1 against 2."
+        :mt>=3?"Makers needed 3, so that's <b>1 point</b>. All 5 tricks would be a march for 2 (4 if alone)."
+        :"Under 3 means <b>euchred</b> — the defenders score 2. It happens; counting bowers and trump before you call is how you avoid it.")
+      +" Real games are first to 10. This practice score doesn't count for anything — run it again or jump into a real game below.";
+  }
+  if(!title)return null;
+  return{key,title,body};
+}
+function updateCoach(v){
+  const el=$("coach");
+  const pr=coachPrompt(v);
+  if(!pr||pr.key===coachDismissedKey){el.classList.add("hidden");el.innerHTML="";return;}
+  el.classList.remove("hidden");
+  el.innerHTML="<b>"+pr.title+"</b><div>"+pr.body+"</div>"
+    +'<div class="coachBtns"><button id="coachNext">Got it ▶</button>'
+    +'<button class="exit" id="coachExit">Exit practice</button></div>';
+  $("coachNext").onclick=()=>{coachDismissedKey=pr.key;el.classList.add("hidden");};
+  $("coachExit").onclick=()=>leaveToHome(false);
+}
+
+// ---- How to play ----
 function showRules(){
   showSheet(`<h3>How to play Kernal Euker</h3>
-  <p><b>Partners sit across.</b> 24 cards (9–A). Everyone gets 5; one card is turned up.</p>
-  <p><b>Bidding:</b> Round 1 — order up the up-card's suit as trump (dealer picks it up and discards) or pass. Round 2 — call any other suit or pass.${settings.stickDealer?" <b>Stick the dealer</b> is ON: if everyone passes, the dealer must call.":""}</p>
-  <p><b>Bowers:</b> The jack of trump (<b>right bower</b>) is the highest card. The jack of the same colour (<b>left bower</b>) is second — and it <b>counts as trump suit</b>, not its printed suit. Trump order: J, other J, A, K, Q, 10, 9.</p>
-  <p><b>Play:</b> Follow suit if you can. Highest trump wins the trick, otherwise the highest card of the suit led. Winner leads next.</p>
-  <p><b>Scoring (first to 10):</b> Makers take 3–4 tricks = 1 point; all 5 (march) = 2. Makers take under 3 = <b>euchred</b>, defenders score 2. <b>Going alone:</b> partner sits out; 3–4 tricks = 1, march = 4, euchred = 2 to defenders.</p>
-  <button class="gold" onclick="closeSheet()">Got it</button>`);
+  <button class="gold" id="btnPractice">🎓 Practice Hand — learn by playing</button>
+  <p style="text-align:center;opacity:.8;margin-top:2px">A guided hand with a coach. Doesn't affect your score.</p>
+  <h4>The basics</h4>
+  <p><b>4 players, partners sitting across from each other.</b> Only 24 cards: 9, 10, J, Q, K, A in each suit. Everyone gets 5 cards.</p>
+  <p>A <b>trick</b> is one round: each player plays one card, the highest card wins all 4, and the winner leads the next trick. There are 5 tricks per hand.</p>
+  <h4>Trump and the bowers</h4>
+  <p>One suit is <b>trump</b> each hand, and trump beats everything else.</p>
+  <ul>
+  <li>The Jack of trump is the <b>right bower</b> — the highest card in the game.</li>
+  <li>The Jack of the same colour is the <b>left bower</b> — second highest, and it <b>counts as trump</b>, not its printed suit. If hearts are trump, J♥ is #1 and J♦ is #2.</li>
+  <li>After the bowers, trump goes A, K, Q, 10, 9. In plain suits the Ace is highest and Jacks are just normal.</li>
+  </ul>
+  <h4>Bidding</h4>
+  <p>A card is flipped up. In turn, players can <b>order it up</b> (make that suit trump — the dealer picks the card up and discards one) or pass. If everyone passes, it goes around again and anyone can name a different suit as trump.${settings.stickDealer?" <b>Stick the dealer</b> is ON in this game, so if it gets back to the dealer, they <b>must</b> call something.":""}</p>
+  <p>Whoever calls trump, their team must win at least <b>3 of the 5 tricks</b>. Win all 5 and it's a <b>march</b> (2 points). Fail to get 3 and you're <b>euchred</b> — the other team gets 2. <b>Going alone:</b> the caller sits their partner out and plays 1 vs 2; win all 5 alone for 4 points.</p>
+  <h4>Playing a trick</h4>
+  <p>You must <b>follow suit</b> if you can — if clubs are led and you have a club, you must play a club. Remember the left bower counts as trump, so it doesn't count as its printed suit.</p>
+  <p>The highest trump wins the trick; if no trump was played, the highest card of the suit led wins.</p>
+  <h4>Scoring</h4>
+  <p>First team to <b>10 points</b> wins the game. Makers 3–4 tricks = 1 point, march = 2, lone march = 4, euchred = 2 to the defenders.</p>
+  <h4>Tips to play better</h4>
+  <ul>
+  <li>Count your bowers and trump before bidding. Right bower + another trump + an off-suit Ace is a solid call.</li>
+  <li>Lead trump when your team called it — it pulls out opponents' trump and lets your Aces win later.</li>
+  <li>Don't trump your partner's winning card. If partner's Ace is winning, throw away junk.</li>
+  <li>Save a trump to steal a trick late instead of wasting it early.</li>
+  <li>Watch what's been played — if both bowers are gone, your trump Ace is boss.</li>
+  <li>Second seat, low card: if you're second to play and can't beat the lead, play your lowest card and let partner try.</li>
+  </ul>
+  <button class="gold" id="btnPractice2">🎓 Practice Hand — learn by playing</button>
+  <button onclick="closeSheet()">Got it</button>`);
+  $("btnPractice").onclick=()=>{closeSheet();startPractice();};
+  $("btnPractice2").onclick=()=>{closeSheet();startPractice();};
 }
 $("btnRules").onclick=showRules;
 function toggleRow(label,key){
@@ -1007,7 +1159,10 @@ $("nameInput").addEventListener("change",getName);
     toast("Room "+room+" — add your name and tap Join.");
     return; // never drop straight into a live room
   }
-  let active=false;try{active=sessionStorage.getItem("ec_active")==="1";}catch(e){}
+  let active=false,practice=false;
+  try{active=sessionStorage.getItem("ec_active")==="1";
+      practice=sessionStorage.getItem("ec_practice")==="1";}catch(e){}
+  if(active&&practice){startPractice();return;}
   const s=store.get("save",null);
   if(active&&s){ // refresh mid-game: stay in the game, newest version
     if(s.mode==="computer")startComputer(s);
