@@ -28,4 +28,6 @@ refresh mid-game keeps you in the game.
 🚪 Exit to Main Menu button under your hand (and in the ☰ Menu) returns
 to the home/main menu; the saved game/room stays resumable from home.
 
-Version: v1.1.2
+🏆 PopMash Community Leaderboard: opt-in with a username only — no email or account. Finished games record once (win = 100 pts).
+
+Version: v1.1.3
