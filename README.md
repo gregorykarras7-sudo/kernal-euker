@@ -25,4 +25,4 @@ host-authoritative multi-relay MQTT (same pattern as Crib Clash); each
 player only ever receives their own hand. PWA: installable, auto-updating,
 refresh mid-game keeps you in the game.
 
-Version: v1.0.8
+Version: v1.0.9
