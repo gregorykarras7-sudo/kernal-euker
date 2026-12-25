@@ -128,7 +128,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.2.1</span>
+    <span class="ver">v1.2.2</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -155,7 +155,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.2.1 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.2.2 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: 🔊 Sound toggle is on the home screen; ☰ Menu has stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -494,10 +494,10 @@ function getName(){const n=$("nameInput").value.trim().slice(0,16)||"Player";myN
 
 // ---- Sound / vibration / toast ----
 let audioCtx=null;
-function beep(freq,dur){if(!settings.sound)return;try{
+function beep(freq,dur){if(!settings.sound||(window.PMMasterSound&&!window.PMMasterSound.isOn()))return;try{
   audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-  o.frequency.value=freq||660;o.type="sine";g.gain.value=0.08;
+  o.frequency.value=freq||660;o.type="sine";g.gain.value=0.045;
   o.connect(g);g.connect(audioCtx.destination);o.start();
   g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+(dur||0.12));
   o.stop(audioCtx.currentTime+(dur||0.12));}catch(e){}}
@@ -1251,11 +1251,11 @@ function ensure(){
   if(ctx)return true;
   var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return false;
   try{ctx=new AC();}catch(e){return false;}
-  master=ctx.createGain(); master.gain.value=0.95; master.connect(ctx.destination);
+  master=ctx.createGain(); master.gain.value=0.35; master.connect(ctx.destination);
   return true;
 }
 function note(freq,t,dur,vol,type){
-  if(!ctx||!master)return; vol=Math.min(0.5,vol*2.6);
+  if(!ctx||!master)return; vol=Math.min(0.22,vol*1.2);
   var o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),g2=ctx.createGain(),f=ctx.createBiquadFilter();
   o.type=type||'sine'; o.frequency.value=freq;
   o2.type='sine'; o2.frequency.value=freq*2; g2.gain.value=0.22;
@@ -1272,16 +1272,16 @@ function brush(t,vol){
   for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
   var src=ctx.createBufferSource(); src.buffer=buf;
   var f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=5200; f.Q.value=0.7;
-  var g=ctx.createGain(); g.gain.value=Math.min(0.2,vol*2.6);
+  var g=ctx.createGain(); g.gain.value=Math.min(0.08,vol*1.2);
   src.connect(f); f.connect(g); g.connect(master); src.start(t);
 }
 var MEL=[0,-1,2,-1,3,-1,2,1,0,-1,2,-1,1,-1,-1,-1];
 var ARP=[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1];
 function tick(){
-  if(!on||!ctx||document.hidden)return;
+  if(!on||!ctx||document.hidden||(window.PMMasterSound&&!window.PMMasterSound.isOn()))return;
   if(ctx.state==='suspended'){if(ctx.resume)ctx.resume();return;}
   // Duck under any spoken narration so voice stays clear.
-  try{var duck=(window.speechSynthesis&&speechSynthesis.speaking)?0.22:0.95;
+  try{var duck=(window.speechSynthesis&&speechSynthesis.speaking)?0.08:0.35;
       master.gain.setTargetAtTime(duck,ctx.currentTime,0.25);}catch(e){}
   var tr=tracks[idx],bar=Math.floor(step/16)%tr.chords.length,pos=step%16;
   var chord=tr.chords[bar],t=ctx.currentTime+0.05;
@@ -1311,7 +1311,7 @@ function tick(){
   step++;
 }
 function start(){
-  if(!on||started)return;
+  if(!on||started||(window.PMMasterSound&&!window.PMMasterSound.isOn()))return;
   if(!ensure())return;
   started=true; startedAt=Date.now();
   var go=function(){if(!on||!started)return; tick();
@@ -1329,7 +1329,7 @@ function switchTrack(){ /* wraps through tracks only; never turns music off or o
   save(); step=0; paint();
   if(on){stop();start();}
 }
-function unlock(){if(!on)return;
+function unlock(){if(!on||(window.PMMasterSound&&!window.PMMasterSound.isOn()))return;
   if(started&&ctx&&ctx.state==='suspended'&&ctx.resume)ctx.resume(); else start();}
 document.addEventListener('pointerdown',unlock);
 document.addEventListener('touchend',unlock);
@@ -1340,7 +1340,8 @@ document.addEventListener('visibilitychange',function(){
 if(window.MutationObserver){
   new MutationObserver(function(){paint();}).observe(document.documentElement,{childList:true,subtree:true});
 }
-window.PopMashMusic={toggle:toggle,switchTrack:switchTrack,cycle:switchTrack,label:label,trackLabel:trackLabel,isOn:function(){return on;},track:function(){return tracks[idx].name;}};
+function refresh(gesture){if((window.PMMasterSound&&!window.PMMasterSound.isOn()))stop();else if(gesture&&on)start();}
+window.PopMashMusic={toggle:toggle,switchTrack:switchTrack,cycle:switchTrack,label:label,trackLabel:trackLabel,isOn:function(){return on;},track:function(){return tracks[idx].name;},refresh:refresh};
 paint();
 })();
 </script>
@@ -1490,7 +1491,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 
 </script>
 
-<!-- PopMash Support & Suggest popup v1.2.1 -->
+<!-- PopMash Support & Suggest popup v1.2.2 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -1518,7 +1519,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Kernal Euker', VER='v1.2.1', EMAIL='popmashgames@gmail.com';
+ var APP='Kernal Euker', VER='v1.2.2', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1764,17 +1765,103 @@ window.PMWelcome={open:open};
 </script>
 <!-- /PM-DONATE -->
 
+<!-- PM-SOUND -->
+<style>
+.pm-sound-wrap{margin:12px 0 4px;text-align:center}
+.pm-sound-btn{appearance:none;border:2px solid #ffd23f;border-radius:999px;padding:10px 22px;background:#17172a;color:#fff8ec;font:inherit;font-size:16px;font-weight:900;cursor:pointer;min-height:44px}
+.pm-sound-btn[aria-pressed="false"]{background:rgba(0,0,0,.35);color:#cfd3e6;border-color:rgba(255,210,63,.45)}
+.pm-sound-btn:active{transform:scale(.97)}
+</style>
+<script>
+(function(){
+if(window.PMMasterSound)return;
+/* Master Sound On/Off: controls music + sound effects together and
+   overrides the separate Music/Sound toggles (those keep their own
+   settings for when master sound is back on). Persisted per game,
+   default ON at a comfortable volume. Narrate is NOT gated by this:
+   tapping Narrate is an explicit request to hear the rules, so it
+   speaks even when Sound is OFF. */
+var KEY='pm_master_sound_v1:'+(location.pathname||'/');
+var on=true;
+try{var saved=localStorage.getItem(KEY);if(saved==='off')on=false;else if(saved==='on')on=true;}catch(e){}
+var btns=[];
+function paint(){
+ btns.forEach(function(b){
+  b.textContent=on?'🔊 Sound: ON':'🔇 Sound: OFF';
+  b.setAttribute('aria-pressed',on?'true':'false');
+  var label='Sound is '+(on?'ON':'OFF')+' — tap to turn '+(on?'off':'on')+'. Controls music and sound effects.';
+  b.setAttribute('aria-label',label);b.title=label;
+ });
+}
+function apply(fromToggle){
+ paint();
+ try{
+  if(window.PopMashMusic&&window.PopMashMusic.refresh)window.PopMashMusic.refresh(!!fromToggle);
+  else if(!on&&typeof window.stopMusic==='function')window.stopMusic();
+  else if(on&&fromToggle&&typeof window.startMusic==='function')window.startMusic();
+ }catch(e){}
+ try{document.dispatchEvent(new CustomEvent('pm-master-sound',{detail:{on:on}}));}catch(e){}
+}
+function set(v){
+ on=!!v;
+ try{localStorage.setItem(KEY,on?'on':'off');}catch(e){}
+ apply(true);
+}
+window.PMMasterSound={isOn:function(){return on;},set:set,toggle:function(){set(!on);}};
+function add(){
+ if(document.querySelector('.pm-sound-btn'))return;
+ var home=document.getElementById('openScreen')||document.getElementById('homeScreen')||
+          document.getElementById('home')||document.querySelector('main')||
+          document.querySelector('.wrap');
+ if(!home)return;
+ var wrap=document.createElement('div');wrap.className='pm-sound-wrap';
+ var btn=document.createElement('button');btn.type='button';btn.className='pm-sound-btn';
+ /* Keep the tap that turns sound OFF from first starting music via
+    the games' document-level audio-unlock listeners. */
+ ['pointerdown','touchend'].forEach(function(evName){
+  btn.addEventListener(evName,function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();});
+ });
+ btn.addEventListener('click',function(ev){
+  if(ev){if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation();}
+  set(!on);
+ });
+ wrap.appendChild(btn);btns.push(btn);
+ var anchor=home.querySelector('.open-ver')||home.querySelector('header')||home.querySelector('h1,h2');
+ if(anchor&&anchor.parentNode===home&&anchor.nextSibling)home.insertBefore(wrap,anchor.nextSibling);
+ else if(home.firstElementChild)home.insertBefore(wrap,home.firstElementChild);
+ else home.appendChild(wrap);
+ paint();
+}
+function boot(){
+ add();apply(false);
+ try{
+  var mo=new MutationObserver(function(){add();});
+  mo.observe(document.body,{childList:true,subtree:true});
+ }catch(e){}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+<!-- /PM-SOUND -->
 <!-- PM-NARRATE -->
 <style>
 .pm-narrate-wrap{margin:10px 0 14px;text-align:left}
-.pm-narrate-btn{appearance:none;border:2px solid #ffd23f;border-radius:999px;padding:9px 20px;background:#17172a;color:#fff8ec;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.pm-narrate-btn{appearance:none;border:2px solid #ffd23f;border-radius:999px;padding:9px 20px;background:#17172a;color:#fff8ec;font:inherit;font-size:15px;font-weight:900;cursor:pointer;min-height:44px}
 .pm-narrate-btn[aria-pressed="true"]{background:#ffd23f;color:#231a00}
 .pm-narrate-btn:active{transform:scale(.97)}
 </style>
 <script>
 (function(){
 if(window.PMNarrate)return;
-var speaking=false,activeBtn=null,queue=[],watchers=[];
+/* Narrate (Android-hardened): speak synchronously inside the tap,
+   never cancel() right before the first speak() (Android Chrome can
+   cancel the new utterance), resume() in case synthesis is paused,
+   retain the current + queued utterances so they are not GC'd,
+   prefer default/local voices over network voices, keep-alive
+   resume while speaking. Explicit tap speaks even if the master
+   Sound toggle is OFF. */
+var speaking=false,activeBtn=null,utterances=[],current=null,watchers=[];
+var keepAlive=null,generation=0,quietChecks=0;
 function clean(t){
  t=(t||'')
   .replace(/Q\s*♠\uFE0F?/g,'Queen of spades').replace(/A\s*♠\uFE0F?/g,'Ace of spades')
@@ -1792,11 +1879,11 @@ function clean(t){
  return t.replace(/\s+([.,!?;:])/g,'$1').replace(/\.{2,}/g,'.').trim();
 }
 function chunks(t){
- var parts=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[],out=[],cur='';
+ var MAX=140,parts=t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[],out=[],cur='';
  parts.forEach(function(p){p=p.trim();if(!p)return;
-  while(p.length>190){var cut=p.lastIndexOf(' ',190);if(cut<60)cut=190;
+  while(p.length>MAX){var cut=p.lastIndexOf(' ',MAX);if(cut<50)cut=MAX;
    if(cur){out.push(cur);cur=''}out.push(p.slice(0,cut).trim());p=p.slice(cut).trim();}
-  if((cur+' '+p).length>190){if(cur)out.push(cur);cur=p}else cur=cur?cur+' '+p:p;
+  if((cur+' '+p).length>MAX){if(cur)out.push(cur);cur=p}else cur=cur?cur+' '+p:p;
  });
  if(cur)out.push(cur);return out;
 }
@@ -1805,16 +1892,18 @@ function pickVoice(){
   var vs=speechSynthesis.getVoices()||[];if(!vs.length)return null;
   var lumina=/luminachess/i.test(document.title||'');
   var male=/\b(daniel|george|ryan|arthur|brian|oliver|thomas|david|christopher|eric|guy|liam|noah)\b/i;
-  var best=null,bs=-1;
+  var best=null,bs=-Infinity;
   vs.forEach(function(v){
-   var lang=(v.lang||'').toLowerCase(),name=v.name||'',s=0;
+   var lang=(v.lang||'').toLowerCase().replace('_','-'),name=v.name||'',s=0;
    if(lang.indexOf('en')!==0)return;
-   if(/natural|neural|online|premium|enhanced/i.test(name))s+=40;
-   if(/google/i.test(name))s+=12;
-   if(male.test(name))s+=18;
-   if(/female|zira|samantha|karen|moira|fiona|serena|aria|jenny|sonia|libby/i.test(name))s-=8;
-   if(lumina){if(lang==='en-ca'||lang==='en-us')s+=30;if(lang==='en-gb')s-=25;}
-   else{if(lang==='en-gb')s+=30;else if(lang==='en-ca')s+=16;else if(lang==='en-us')s+=10;}
+   if(v.default)s+=60;
+   if(v.localService)s+=50;else s-=40;
+   if(/google/i.test(name)&&!v.localService)s-=25;
+   if(/natural|neural|premium|enhanced/i.test(name)&&v.localService)s+=15;
+   if(male.test(name))s+=10;
+   if(/female|zira|samantha|karen|moira|fiona|serena|aria|jenny|sonia|libby/i.test(name))s-=4;
+   if(lumina){if(lang==='en-ca'||lang==='en-us')s+=20;if(lang==='en-gb')s-=15;}
+   else{if(lang==='en-gb')s+=20;else if(lang==='en-ca')s+=12;else if(lang==='en-us')s+=8;}
    if(s>bs){bs=s;best=v;}
   });
   return best;
@@ -1822,37 +1911,67 @@ function pickVoice(){
 }
 function setBtn(on){
  if(activeBtn){activeBtn.setAttribute('aria-pressed',on?'true':'false');
-  activeBtn.textContent=on?'⏹ Narrate':'🔊 Narrate';}
+  activeBtn.textContent=on?'⏹ Stop':'🔊 Narrate';}
 }
-function stop(){
- queue=[];speaking=false;
- try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+function clearKeepAlive(){if(keepAlive){clearInterval(keepAlive);keepAlive=null;}}
+function finish(cancelIt){
+ generation++;utterances=[];current=null;speaking=false;quietChecks=0;
+ clearKeepAlive();
+ if(cancelIt){try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
  setBtn(false);activeBtn=null;
  watchers.forEach(function(w){try{w.disconnect()}catch(e){}});watchers=[];
 }
-function speakNext(){
- if(!speaking)return;
- if(!queue.length){stop();return;}
- var u=new SpeechSynthesisUtterance(queue.shift());
- var v=pickVoice();if(v){u.voice=v;u.lang=v.lang;}
- u.rate=0.98;u.pitch=1;
- u.onend=speakNext;u.onerror=function(){if(speaking)speakNext();};
- try{speechSynthesis.speak(u);}catch(e){stop();}
+function stop(){finish(true);}
+function speakNext(gen){
+ if(!speaking||gen!==generation)return;
+ if(!utterances.length){finish(false);return;}
+ current=utterances.shift();quietChecks=0;
+ try{speechSynthesis.speak(current);}catch(e){finish(false);}
+}
+function startKeepAlive(gen){
+ clearKeepAlive();
+ keepAlive=setInterval(function(){
+  if(!speaking||gen!==generation){clearKeepAlive();return;}
+  try{
+   speechSynthesis.resume();
+   if(current&&!speechSynthesis.speaking&&!speechSynthesis.pending){
+    if(++quietChecks>=2){current=null;speakNext(gen);}
+   }else quietChecks=0;
+  }catch(e){}
+ },4000);
 }
 function panelText(el){
  var c=el.cloneNode(true);
- c.querySelectorAll('.pm-narrate-wrap,button,script,style,select,input,textarea,.pmw-dot,.pmw-count,.pmw-kick').forEach(function(n){n.remove();});
+ c.querySelectorAll('.pm-narrate-wrap,.pm-sound-wrap,button,script,style,select,input,textarea,.pmw-dot,.pmw-count,.pmw-kick').forEach(function(n){n.remove();});
  c.querySelectorAll('h1,h2,h3,h4,p,li,div,tr').forEach(function(n){n.appendChild(document.createTextNode('\n'));});
- return clean(c.innerText||c.textContent||'');
+ return clean(c.textContent||c.innerText||'');
 }
 function start(btn,el){
  if(speaking){stop();return;}
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
-  btn.textContent='🔊 Narrate';return;}
- var text=panelText(el);if(!text)return;
- queue=chunks(text);if(!queue.length)return;
- speaking=true;activeBtn=btn;setBtn(true);
- // Stop if the panel/sheet/welcome is closed or hidden, or the slide changes.
+  btn.textContent='🔇 Narrate unavailable';
+  setTimeout(function(){btn.textContent='🔊 Narrate';},2500);
+  return;
+ }
+ activeBtn=btn;setBtn(true);
+ var text=panelText(el);
+ var parts=text?chunks(text):[];
+ if(!parts.length){setBtn(false);activeBtn=null;return;}
+ var gen=++generation;
+ var voice=pickVoice();
+ utterances=parts.map(function(part){
+  var u=new SpeechSynthesisUtterance(part);
+  if(voice){u.voice=voice;u.lang=voice.lang;}
+  u.rate=0.98;u.pitch=1;u.volume=1;
+  u.onend=function(){if(speaking&&gen===generation&&current===u){current=null;speakNext(gen);}};
+  u.onerror=function(ev){
+   var err=ev&&ev.error;
+   if(err==='canceled'||err==='interrupted')return;
+   if(speaking&&gen===generation&&current===u){current=null;speakNext(gen);}
+  };
+  return u;
+ });
+ speaking=true;
  try{
   var title0=el.querySelector&&el.querySelector('.pmw-title');
   var titleText=title0?title0.textContent:'';
@@ -1870,17 +1989,28 @@ function start(btn,el){
   mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
   watchers.push(mo);
  }catch(e){}
- try{speechSynthesis.cancel();}catch(e){}
- speakNext();
+ try{speechSynthesis.resume();}catch(e){}
+ speakNext(gen);
+ startKeepAlive(gen);
 }
-function addButton(el){
- if(!el||el.querySelector(':scope > .pm-narrate-wrap, :scope > * > .pm-narrate-wrap'))return null;
- if(el.querySelector('.pm-narrate-wrap'))return null;
- var wrap=document.createElement('div');wrap.className='pm-narrate-wrap';
+function bindNarrate(btn,el){
+ btn.addEventListener('click',function(ev){
+  if(ev){if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation();}
+  try{if(window.speechSynthesis)speechSynthesis.resume();}catch(e){}
+  start(btn,el);
+ });
+}
+function makeBtn(label){
  var btn=document.createElement('button');btn.type='button';btn.className='pm-narrate-btn';
  btn.textContent='🔊 Narrate';btn.setAttribute('aria-pressed','false');
- btn.setAttribute('aria-label','Narrate — hear the rules read aloud. Tap again to stop.');
- btn.addEventListener('click',function(ev){ev.stopPropagation();start(btn,el);});
+ btn.setAttribute('aria-label',label);
+ return btn;
+}
+function addButton(el){
+ if(!el||el.querySelector('.pm-narrate-wrap'))return null;
+ var wrap=document.createElement('div');wrap.className='pm-narrate-wrap';
+ var btn=makeBtn('Narrate — hear the rules read aloud. Tap again to stop.');
+ bindNarrate(btn,el);
  wrap.appendChild(btn);
  var first=el.firstElementChild;
  if(first&&/^H[1-4]$/.test(first.tagName)&&first.nextSibling)el.insertBefore(wrap,first.nextSibling);
@@ -1892,20 +2022,16 @@ function scan(){
  ['help','rulesPanel','panel-rules','panel-how','welcomeRulesView'].forEach(function(id){
   addButton(document.getElementById(id));
  });
- // Dynamic How to / Rules sheets (Konnect 4, Euker)
  var sheet=document.getElementById('sheet');
  if(sheet){
   var h=sheet.querySelector('h2,h3');
   if(h&&/how to play|rules/i.test(h.textContent||''))addButton(sheet);
  }
- // Welcome slides overlay (every game; LuminaChess's How to lives here)
  document.querySelectorAll('div[aria-label="Welcome, how to play and rules"]').forEach(function(ov){
   var card=ov.firstElementChild;if(!card||card.querySelector('.pm-narrate-wrap'))return;
   var wrap=document.createElement('div');wrap.className='pm-narrate-wrap';
-  var btn=document.createElement('button');btn.type='button';btn.className='pm-narrate-btn';
-  btn.textContent='🔊 Narrate';btn.setAttribute('aria-pressed','false');
-  btn.setAttribute('aria-label','Narrate — hear this slide read aloud. Tap again to stop.');
-  btn.addEventListener('click',function(ev){ev.stopPropagation();start(btn,card);});
+  var btn=makeBtn('Narrate — hear this slide read aloud. Tap again to stop.');
+  bindNarrate(btn,card);
   wrap.appendChild(btn);
   var body=card.querySelector('.pmw-body');
   if(body)card.insertBefore(wrap,body);else card.appendChild(wrap);
@@ -1917,13 +2043,17 @@ function boot(){
   var mo=new MutationObserver(function(){scan();});
   mo.observe(document.body,{childList:true,subtree:true});
  }catch(e){}
- if(window.speechSynthesis&&speechSynthesis.onvoiceschanged!==undefined){
-  try{speechSynthesis.getVoices();}catch(e){}
- }
+ try{
+  if(window.speechSynthesis){
+   speechSynthesis.getVoices();
+   if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){try{speechSynthesis.getVoices();}catch(e){}});
+  }
+ }catch(e){}
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden&&speaking)stop();});
 window.addEventListener('pagehide',function(){if(speaking)stop();});
-window.PMNarrate={stop:stop,scan:scan};
+window.PMNarrate={stop:stop,scan:scan,isSpeaking:function(){return speaking;},
+ currentUtterance:function(){return current;},queuedCount:function(){return utterances.length;}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 </script>
