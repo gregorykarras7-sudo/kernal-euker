@@ -1,6 +1,8 @@
 # Kernal Euker
 
 
+**v1.2.3:** 🩹 **Freeze fix** — the 🔊 Sound toggle repainted its label on every page change, which retriggered itself forever and could freeze the game blank on open. It now only touches the page when the label actually changes.
+
 **v1.2.2:** 🔊 Sound On/Off master toggle on the home screen — controls music + sound effects together, remembered, gentler volume. Narrate fixed for Android phones: tap 🔊 Narrate in How to Play / Rules to hear them read aloud (works even if Sound is OFF).
 **v1.2.0:** ❤️ Donate button at the bottom — popmashgames@gmail.com, with a thank-you message: it helps keep these games free and supports local families in the developer's area.
 **v1.1.9:** 💬 Support & Feedback + 💡 Suggest a Game popups fixed — real buttons (not mail links), direct tap handling, centred form that always shows; Send auto-emails popmashgames@gmail.com with thank-you.
