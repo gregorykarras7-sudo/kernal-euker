@@ -128,7 +128,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.1.7</span>
+    <span class="ver">v1.1.8</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -155,7 +155,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.1.7 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.1.8 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: ☰ Menu has sound, stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -185,7 +185,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
 
 <script>
 "use strict";
-const VERSION="1.1.6";
+const VERSION="1.1.8";
 const APP_URL="https://kernaleuker.pages.dev/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1490,7 +1490,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 
 </script>
 
-<!-- PopMash Support & Suggest popup v1.1.7 -->
+<!-- PopMash Support & Suggest popup v1.1.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -1518,7 +1518,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Kernal Euker', VER='v1.1.7', EMAIL='popmashgames@gmail.com';
+ var APP='Kernal Euker', VER='v1.1.8', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1644,5 +1644,62 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 })();
 </script>
 
+
+<!-- PM-WELCOME-SLIDES -->
+<script>
+(function(){
+var D={"id": "kernal-euker", "name": "Euker", "slides": [["👋 Welcome to Euker", ["Free euchre with partners — bots fill empty seats.", "Play solo or invite friends to your room."]], ["🎮 How to Play", ["Bid to name trump, or pass.", "Play one card each trick. Follow suit if you can.", "Win tricks for your team."]], ["📖 Rules", ["24 cards, 9 through Ace. First team to 10 points wins.", "The Jack of trump is the right bower — the top card.", "The other Jack of the same colour is the left bower, and counts as trump.", "Going alone wins more — get set and the other team scores."]], ["⭐ Good to Know", ["New? Try How to Play and the Practice Hand first.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]},KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
+function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
+function close(){mark();if(ov){ov.remove();ov=null}document.removeEventListener('keydown',keys)}
+function show(n){i=Math.max(0,Math.min(D.slides.length-1,n));var s=D.slides[i];
+ ov.querySelector('.pmw-kick').textContent='👋 Welcome · 🎮 How to Play · 📖 Rules';
+ ov.querySelector('.pmw-title').textContent=s[0];
+ var b=ov.querySelector('.pmw-body');b.innerHTML='';
+ s[1].forEach(function(t){var p=el('p',null,t);p.style.cssText='margin:0 0 10px;line-height:1.5;font-size:16px';b.appendChild(p)});
+ ov.querySelectorAll('.pmw-dot').forEach(function(d,j){d.style.background=j===i?'#ffd23f':'rgba(255,255,255,.3)';d.style.width=j===i?'26px':'11px'});
+ ov.querySelector('.pmw-back').style.visibility=i===0?'hidden':'visible';
+ ov.querySelector('.pmw-next').textContent=i===D.slides.length-1?'▶ Start Playing':'Next ›';
+ ov.querySelector('.pmw-count').textContent=(i+1)+' / '+D.slides.length;}
+function keys(e){if(!ov)return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')show(i-1)}
+function next(){if(i>=D.slides.length-1)close();else show(i+1)}
+function open(){if(ov)return;
+ var old=document.getElementById('welcomeModal');if(old)old.classList.add('hidden');
+ try{localStorage.setItem('cribclash_welcome_seen_v1','1')}catch(e){}
+ ov=el('div');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Welcome, how to play and rules');
+ ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(8,8,18,.82);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+ var card=el('div');card.style.cssText='width:min(520px,100%);max-height:92dvh;overflow-y:auto;background:#17172a;color:#fff8ec;border:2px solid #ffd23f;border-radius:22px;padding:20px;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.6);font-family:inherit;text-align:left';
+ var top=el('div');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px';
+ var kick=el('div','pmw-kick');kick.style.cssText='font-size:12px;font-weight:800;letter-spacing:.04em;opacity:.85';
+ var skip=el('button',null,'Skip ✕');skip.type='button';skip.style.cssText='background:none;border:1px solid rgba(255,255,255,.4);color:#fff8ec;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:14px';
+ skip.onclick=close;top.appendChild(kick);top.appendChild(skip);card.appendChild(top);
+ var title=el('h2','pmw-title');title.style.cssText='margin:14px 0 12px;font-size:26px;line-height:1.2';card.appendChild(title);
+ card.appendChild(el('div','pmw-body'));
+ var dots=el('div');dots.style.cssText='display:flex;gap:7px;justify-content:center;margin:16px 0 6px';
+ D.slides.forEach(function(s,j){var d=el('button','pmw-dot');d.type='button';d.setAttribute('aria-label','Slide '+(j+1)+': '+s[0]);d.style.cssText='height:11px;border:none;border-radius:999px;cursor:pointer;padding:0;transition:width .2s';d.onclick=function(){show(j)};dots.appendChild(d)});
+ card.appendChild(dots);
+ var count=el('div','pmw-count');count.style.cssText='text-align:center;font-size:13px;opacity:.8;margin-bottom:12px';card.appendChild(count);
+ var row=el('div');row.style.cssText='display:flex;gap:10px';
+ var back=el('button','pmw-back','‹ Back');back.type='button';back.style.cssText='flex:1;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff8ec;font-weight:800;font-size:16px;cursor:pointer';
+ back.onclick=function(){show(i-1)};
+ var nxt=el('button','pmw-next','Next ›');nxt.type='button';nxt.style.cssText='flex:2;padding:14px;border-radius:14px;border:none;background:#ffd23f;color:#231a00;font-weight:900;font-size:16px;cursor:pointer';
+ nxt.onclick=next;row.appendChild(back);row.appendChild(nxt);card.appendChild(row);
+ ov.appendChild(card);
+ ov.addEventListener('click',function(e){if(e.target===ov)close()});
+ var tx=null;card.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+ card.addEventListener('touchend',function(e){if(tx==null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;if(dx<-45)next();else if(dx>45)show(i-1)},{passive:true});
+ document.body.appendChild(ov);document.addEventListener('keydown',keys);show(0);nxt.focus();}
+var btn=el('button',null,'👋 Welcome & Rules');btn.type='button';
+btn.style.cssText='display:block;margin:18px auto;padding:12px 20px;border-radius:999px;border:2px solid #ffd23f;background:#17172a;color:#fff8ec;font-weight:800;font-size:15px;cursor:pointer';
+btn.onclick=open;
+function boot(){document.body.appendChild(btn);
+ var invite=/[?&#](room|invite|join)=/i.test(location.search+location.hash);
+ if(!seen()&&!invite)setTimeout(open,350);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window.PMWelcome={open:open};
+})();
+</script>
+<!-- /PM-WELCOME-SLIDES -->
 </body>
 </html>
