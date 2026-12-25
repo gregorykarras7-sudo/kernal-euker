@@ -1,6 +1,7 @@
 # Kernal Euker
 
 
+**v1.2.6:** 🏆 **Save to leaderboard?** — after a win the game now asks; tap Yes, confirm your username (prefilled if you saved one before), and the win is published to the community leaderboard. Tap No and that win is not published. Already opted in? It still asks, with your username prefilled.
 **v1.2.5:** 📧 Support & Suggest forms also send a backup copy to the PopMash backup folder.
 **v1.2.4:** 🔊 **Narrator learns How to Play + Rules** — tapping Narrate on the welcome now speaks How to Play, Rules and Good to Know in full (not just the slide on screen); flipping slides no longer stops it, a stuck/silent utterance is skipped after ~8s so narration keeps going, and poor network voices fall back to the device default voice.
 

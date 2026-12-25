@@ -128,7 +128,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.2.5</span>
+    <span class="ver">v1.2.6</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -155,7 +155,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.2.5 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: 🔊 Sound toggle is on the home screen; ☰ Menu has stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.2.6 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: 🔊 Sound toggle is on the home screen; ☰ Menu has stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -1420,6 +1420,9 @@ function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 var S=load();
 if(!S.deviceId){S.deviceId="d"+Math.random().toString(16).slice(2,14);S.wins=0;S.points=0;S.games=0;S.optIn=false;save(S)}
 if(!S.name){try{S.name=localStorage.getItem(NAMEKEY)||""}catch(e){}}
+/* pub* = totals actually published. A win the player declines (No)
+   never enters pub*, so a later publish cannot leak it. */
+if(S.pubWins===undefined){S.pubWins=S.optIn?(S.wins|0):0;S.pubPoints=S.optIn?(S.points|0):0;S.pubGames=S.optIn?(S.games|0):0;save(S)}
 var BAD=["fuck","shit","bitch","nigger","faggot","cunt","admin","popmash"];
 function cleanName(n){n=String(n||"").replace(/[<>&"']/g,"").replace(/\s+/g," ").trim().slice(0,16);
  var low=n.toLowerCase();for(var i=0;i<BAD.length;i++)if(low.indexOf(BAD[i])>=0)return"";return n}
@@ -1433,16 +1436,84 @@ function publish(clear){if(!S.optIn&&!clear)return;var name=cleanName(S.name);if
  mqttLib(function(err){if(err)return;BROKERS.forEach(function(url){
   try{var c=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:0});
    c.on("connect",function(){c.publish(TOPIC+S.deviceId,clear?"":JSON.stringify(
-    {name:name,wins:S.wins|0,points:S.points|0,games:S.games|0,updated:Date.now()}),
+    {name:name,wins:S.pubWins|0,points:S.pubPoints|0,games:S.pubGames|0,updated:Date.now()}),
     {retain:true,qos:1},function(){c.end(true)})});
    c.on("error",function(){try{c.end(true)}catch(e){}})}catch(e){}})})}
+var winQueue=[],pendingWin=null,promptEl=null;
+function syncPanel(){var n=wrap.querySelector("#pmlb-name"),o=wrap.querySelector("#pmlb-opt");
+ if(n)n.value=S.name||"";if(o)o.checked=!!S.optIn;renderMine()}
+function closePrompt(){if(promptEl&&promptEl.parentNode)promptEl.parentNode.removeChild(promptEl);
+ promptEl=null;pendingWin=null;if(winQueue.length)setTimeout(showWinPrompt,300)}
+function queueWinPrompt(pts){winQueue.push({points:pts,saved:false});
+ if(!promptEl)setTimeout(showWinPrompt,650)}
+function showWinPrompt(){
+ if(promptEl||!winQueue.length)return;pendingWin=winQueue.shift();
+ var ov=document.createElement("div");promptEl=ov;
+ ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
+ ov.setAttribute("aria-label","Save to leaderboard?");
+ ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:999990;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box";
+ var btn="flex:1;padding:13px;border-radius:999px;border:0;font-size:16px;font-weight:800;cursor:pointer";
+ var gold=btn+";background:linear-gradient(180deg,#ffd94d,#f5a623);color:#241a00";
+ var dark=btn+";background:#2c2560;color:#fff";
+ ov.innerHTML='<div style="background:#171238;color:#fff;border:2px solid #ffd94d;border-radius:18px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5)">'+
+ '<div style="font-size:40px;line-height:1">🏆</div>'+
+ '<h3 style="margin:8px 0 6px;font-size:22px">Save to leaderboard?</h3>'+
+ '<p style="margin:0 0 16px;opacity:.88;font-size:15px">You won! Save this win to the '+TITLE+' leaderboard?</p>'+
+ '<div id="pmlb-ask" style="display:flex;gap:10px"><button id="pmlb-yes" type="button" style="'+gold+'">Yes</button>'+
+ '<button id="pmlb-no" type="button" style="'+dark+'">No</button></div>'+
+ '<div id="pmlb-saveform" style="display:none;text-align:left">'+
+ '<label style="display:block;font-size:14px;margin-bottom:6px">Username (only shown on the leaderboard — no email, no account)<br>'+
+ '<input id="pmlb-winname" maxlength="16" placeholder="e.g. PopcornPro" autocomplete="nickname" style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #888;font-size:16px;margin-top:4px"></label>'+
+ '<div id="pmlb-winerr" style="display:none;color:#ffb3b3;font-size:14px;margin:6px 0"></div>'+
+ '<div style="display:flex;gap:10px;margin-top:10px"><button id="pmlb-savewin" type="button" style="'+gold+'">Save score</button>'+
+ '<button id="pmlb-cancelwin" type="button" style="'+dark+'">Not now</button></div></div>'+
+ '<div id="pmlb-saved" style="display:none"><p style="margin:0 0 14px;font-size:16px;font-weight:700">Saved! You are on the leaderboard ✅</p>'+
+ '<div style="display:flex;gap:10px"><button id="pmlb-viewboard" type="button" style="'+gold+'">View leaderboard</button>'+
+ '<button id="pmlb-donewin" type="button" style="'+dark+'">Done</button></div></div></div>';
+ document.body.appendChild(ov);
+ var ask=ov.querySelector("#pmlb-ask"),form=ov.querySelector("#pmlb-saveform"),
+     saved=ov.querySelector("#pmlb-saved"),nameIn=ov.querySelector("#pmlb-winname"),
+     err=ov.querySelector("#pmlb-winerr");
+ nameIn.value=S.name||"";
+ /* No / Not now: this win is never added to the published totals. */
+ ov.querySelector("#pmlb-no").onclick=function(){closePrompt()};
+ ov.querySelector("#pmlb-cancelwin").onclick=function(){closePrompt()};
+ ov.querySelector("#pmlb-yes").onclick=function(){ask.style.display="none";form.style.display="block";
+  nameIn.value=S.name||"";try{nameIn.focus();nameIn.select()}catch(e){}};
+ function doSave(){
+  if(!pendingWin||pendingWin.saved)return;
+  var name=cleanName(nameIn.value);
+  if(name.length<2){err.textContent="Please enter a username (at least 2 characters).";
+   err.style.display="block";try{nameIn.focus()}catch(e){}return}
+  pendingWin.saved=true;
+  S.name=name;try{localStorage.setItem(NAMEKEY,name)}catch(e){}
+  S.optIn=true;
+  S.pubWins=Math.min(S.wins|0,(S.pubWins|0)+1);
+  S.pubPoints=Math.min(S.points|0,(S.pubPoints|0)+pendingWin.points);
+  S.pubGames=Math.min(S.games|0,(S.pubGames|0)+1);
+  save(S);publish(false);syncPanel();
+  form.style.display="none";saved.style.display="block"}
+ ov.querySelector("#pmlb-savewin").onclick=doSave;
+ nameIn.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();doSave()}};
+ ov.querySelector("#pmlb-donewin").onclick=function(){closePrompt()};
+ ov.querySelector("#pmlb-viewboard").onclick=function(){closePrompt();
+  var p=wrap.querySelector("#pmlb-panel");
+  if(p){p.style.display="block";refresh();
+   try{wrap.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}}};
+}
 var lastEvent="",lastAt=0;
 function record(win,points,eventId){var now=Date.now();
  var id=eventId||(GAME+":"+(win?"w":"l")+":"+Math.floor(now/10000));
  if(id===lastEvent||id===S.lastEvent)return; if(!eventId&&now-lastAt<8000)return;
  lastEvent=id;lastAt=now;S.lastEvent=id;S.games=(S.games|0)+1;
- if(win){S.wins=(S.wins|0)+1;S.points=(S.points|0)+Math.max(1,Math.min(1000,points|0||100))}
- save(S);publish(false);renderMine()}
+ var pts=win?Math.max(1,Math.min(1000,points|0||100)):0;
+ if(win){S.wins=(S.wins|0)+1;S.points=(S.points|0)+pts}
+ else if(S.optIn){S.pubGames=Math.min(S.games|0,(S.pubGames|0)+1)}
+ save(S);
+ /* A win is asked about first (even if already opted in) and is only
+    published after Yes + username. Losses keep the old behaviour. */
+ if(win){renderMine();queueWinPrompt(pts)}
+ else{publish(false);renderMine()}}
 function readBoard(cb){var found={},done=0;
  mqttLib(function(err){if(err)return cb([]);
   BROKERS.forEach(function(url){var finished=false;
@@ -1477,7 +1548,7 @@ function mount(){document.body.appendChild(wrap);
  wrap.querySelector("#pmlb-refresh").onclick=refresh;
  nameIn.onchange=function(){S.name=cleanName(nameIn.value);nameIn.value=S.name;
    try{localStorage.setItem(NAMEKEY,S.name)}catch(e){}save(S);publish(false)};
- opt.onchange=function(){S.optIn=opt.checked;save(S);publish(!opt.checked);if(opt.checked)refresh()}}
+ opt.onchange=function(){S.optIn=opt.checked;if(opt.checked){S.pubWins=S.wins|0;S.pubPoints=S.points|0;S.pubGames=S.games|0}save(S);publish(!opt.checked);renderMine();if(opt.checked)refresh()}}
 function renderMine(){var el=wrap.querySelector("#pmlb-mine");if(!el)return;
  el.textContent="You: "+(S.wins|0)+" wins · "+(S.points|0)+" pts · "+(S.games|0)+" games"+(S.optIn?" · on the board ✅":" · not on the board")}
 function refresh(){var list=wrap.querySelector("#pmlb-list");list.textContent="Loading community board…";
@@ -1491,7 +1562,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 
 </script>
 
-<!-- PopMash Support & Suggest popup v1.2.5 -->
+<!-- PopMash Support & Suggest popup v1.2.6 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -1519,7 +1590,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Kernal Euker', VER='v1.2.5', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
+ var APP='Kernal Euker', VER='v1.2.6', EMAIL='popmashgames@gmail.com', BACKUP='4b8b6634f51f3765330863f231772b3a';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
