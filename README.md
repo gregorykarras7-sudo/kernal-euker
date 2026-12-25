@@ -1,5 +1,7 @@
 # Kernal Euker
 
+
+**v1.1.9:** 💬 Support & Feedback + 💡 Suggest a Game popups fixed — real buttons (not mail links), direct tap handling, centred form that always shows; Send auto-emails popmashgames@gmail.com with thank-you.
 **v1.1.7:** 💬 Support & Feedback + 💡 Suggest a Game popups with fill-out fields; Send automatically emails popmashgames@gmail.com and shows a thank-you message (email/copy fallback if auto-send fails).
 
 Free Ontario euchre for phones — partners, bowers and loners, first to 10.
@@ -32,4 +34,4 @@ to the home/main menu; the saved game/room stays resumable from home.
 
 🏆 PopMash Community Leaderboard: opt-in with a username only — no email or account. Finished games record once (win = 100 pts).
 
-Version: v1.1.8
+Version: v1.1.9
