@@ -1,6 +1,7 @@
 # Kernal Euker
 
 
+**v1.2.0:** ❤️ Donate button at the bottom — popmashgames@gmail.com, with a thank-you message: it helps keep these games free and supports local families in the developer's area.
 **v1.1.9:** 💬 Support & Feedback + 💡 Suggest a Game popups fixed — real buttons (not mail links), direct tap handling, centred form that always shows; Send auto-emails popmashgames@gmail.com with thank-you.
 **v1.1.7:** 💬 Support & Feedback + 💡 Suggest a Game popups with fill-out fields; Send automatically emails popmashgames@gmail.com and shows a thank-you message (email/copy fallback if auto-send fails).
 
@@ -35,3 +36,5 @@ to the home/main menu; the saved game/room stays resumable from home.
 🏆 PopMash Community Leaderboard: opt-in with a username only — no email or account. Finished games record once (win = 100 pts).
 
 Version: v1.1.9
+
+**v1.2.1:** 🔊 Narrate button in How to Play / Rules (and the welcome slides) — tap to hear the rules read aloud, tap again to stop.
