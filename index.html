@@ -128,7 +128,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
     <h1>Kernal Euker</h1>
     <div class="suits">♠ <span style="color:#ffb3b3">♥</span> <span style="color:#ffb3b3">♦</span> ♣</div>
     <p class="tag">Partners, bowers &amp; loners — first to 10 wins.</p>
-    <span class="ver">v1.2.3</span>
+    <span class="ver">v1.2.4</span>
   </header>
   <div class="card">
     <label for="nameInput">Your name</label>
@@ -155,7 +155,7 @@ footer{text-align:center;opacity:.85;font-size:.85rem;padding:14px 0 4px}footer 
       </div>
     </div>
   </div>
-  <footer>Kernal Euker v1.2.3 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: 🔊 Sound toggle is on the home screen; ☰ Menu has stick-the-dealer &amp; support.</footer>
+  <footer>Kernal Euker v1.2.4 · a <a href="https://popmash.pages.dev/?src=kernaleuker">PopMash</a> game · Free · No sign-up<br>Tip: 🔊 Sound toggle is on the home screen; ☰ Menu has stick-the-dealer &amp; support.</footer>
 </section>
 
 <section id="game" class="hidden">
@@ -1491,7 +1491,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 
 </script>
 
-<!-- PopMash Support & Suggest popup v1.2.3 -->
+<!-- PopMash Support & Suggest popup v1.2.4 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -1519,7 +1519,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Kernal Euker', VER='v1.2.3', EMAIL='popmashgames@gmail.com';
+ var APP='Kernal Euker', VER='v1.2.4', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1657,7 +1657,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "kernal-euker", "name": "Euker", "slides": [["👋 Welcome to Euker", ["Free euchre with partners — bots fill empty seats.", "Play solo or invite friends to your room."]], ["🎮 How to Play", ["Bid to name trump, or pass.", "Play one card each trick. Follow suit if you can.", "Win tricks for your team."]], ["📖 Rules", ["24 cards, 9 through Ace. First team to 10 points wins.", "The Jack of trump is the right bower — the top card.", "The other Jack of the same colour is the left bower, and counts as trump.", "Going alone wins more — get set and the other team scores."]], ["⭐ Good to Know", ["New? Try How to Play and the Practice Hand first.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]},KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
+var D={"id": "kernal-euker", "name": "Euker", "slides": [["👋 Welcome to Euker", ["Free euchre with partners — bots fill empty seats.", "Play solo or invite friends to your room."]], ["🎮 How to Play", ["Bid to name trump, or pass.", "Play one card each trick. Follow suit if you can.", "Win tricks for your team."]], ["📖 Rules", ["24 cards, 9 through Ace. First team to 10 points wins.", "The Jack of trump is the right bower — the top card.", "The other Jack of the same colour is the left bower, and counts as trump.", "Going alone wins more — get set and the other team scores."]], ["⭐ Good to Know", ["New? Try How to Play and the Practice Hand first.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
@@ -1911,7 +1911,7 @@ function pickVoice(){
    else{if(lang==='en-gb')s+=20;else if(lang==='en-ca')s+=12;else if(lang==='en-us')s+=8;}
    if(s>bs){bs=s;best=v;}
   });
-  return best;
+  return bs<0?null:best;
  }catch(e){return null}
 }
 function setBtn(on){
@@ -1951,6 +1951,12 @@ function panelText(el){
  c.querySelectorAll('h1,h2,h3,h4,p,li,div,tr').forEach(function(n){n.appendChild(document.createTextNode('\n'));});
  return clean(c.textContent||c.innerText||'');
 }
+function welcomeText(){try{var sl=window.PMWelcomeSlides||[];var out=[];sl.forEach(function(s){if(/how to play|rules|good to know/i.test(s[0]||''))out.push(s[0]+'. '+((s[1]||[]).join(' ')));});return clean(out.join('\n'));}catch(e){return '';}}
+/* The narrator learns the How to Play + Rules slides up front: tapping
+   Narrate on the welcome speaks How to Play, Rules and Good to Know in
+   full (not just the slide on screen). Help panels speak their own text;
+   a 'More details' panel gets the basics first, then the details. */
+function narrationText(el){var wt=welcomeText();var isWelcome=!!(el.querySelector&&el.querySelector('.pmw-title'));if(isWelcome&&wt)return wt;var pt=panelText(el);if(wt&&(!pt||/^More details\b/i.test(pt)))return wt+(pt?' More details. '+pt.replace(/^More details\.?\s*/i,''):'');return pt||wt;}
 function start(btn,el){
  if(speaking){stop();return;}
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
@@ -1959,7 +1965,7 @@ function start(btn,el){
   return;
  }
  activeBtn=btn;setBtn(true);
- var text=panelText(el);
+ var text=narrationText(el);
  var parts=text?chunks(text):[];
  if(!parts.length){setBtn(false);activeBtn=null;return;}
  var gen=++generation;
@@ -1978,12 +1984,8 @@ function start(btn,el){
  });
  speaking=true;
  try{
-  var title0=el.querySelector&&el.querySelector('.pmw-title');
-  var titleText=title0?title0.textContent:'';
   var mo=new MutationObserver(function(){
    if(!document.contains(el)){stop();return;}
-   var t=el.querySelector&&el.querySelector('.pmw-title');
-   if(titleText&&t&&t.textContent!==titleText){stop();return;}
    var n=el;
    while(n&&n!==document.body){
     if(n.classList&&n.classList.contains('hidden')){stop();return;}
@@ -2035,7 +2037,7 @@ function scan(){
  document.querySelectorAll('div[aria-label="Welcome, how to play and rules"]').forEach(function(ov){
   var card=ov.firstElementChild;if(!card||card.querySelector('.pm-narrate-wrap'))return;
   var wrap=document.createElement('div');wrap.className='pm-narrate-wrap';
-  var btn=makeBtn('Narrate — hear this slide read aloud. Tap again to stop.');
+  var btn=makeBtn('Narrate — hear How to Play and Rules read aloud. Tap again to stop.');
   bindNarrate(btn,card);
   wrap.appendChild(btn);
   var body=card.querySelector('.pmw-body');
