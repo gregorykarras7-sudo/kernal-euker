@@ -53,7 +53,7 @@ button:disabled{opacity:.45}button.alt,a.alt{background:#17172a;border-color:#4a
 <button id="new" class="alt">↻ New game</button>
 <a class="btn alt" href="../">← Kernal Euker</a>
 </div>
-<div class="small">VR v1.3.4 · </div><div class="small">Quest: Enter VR, point a controller at a card/button and pull the trigger. No headset? Drag to look, tap. Simplified VR Euchre: you + partner bot vs two opponent bots, 5 cards each (9–A), order up or call trump, bowers are top trump, follow suit if you can. Makers need 3 tricks (march = 2 pts, euchre = 2 to defenders), no loners. First team to 10 wins.</div>
+<div class="small">VR v1.3.5 · </div><div class="small">Quest: Enter VR, point a controller at a card/button and pull the trigger. No headset? Drag to look, tap. Simplified VR Euchre: you + partner bot vs two opponent bots, 5 cards each (9–A), order up or call trump, bowers are top trump, follow suit if you can. Makers need 3 tricks (march = 2 pts, euchre = 2 to defenders), no loners. First team to 10 wins.</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -105,9 +105,63 @@ function textPanel(text,w,h,fg,bg){const t=panelTexture((x,W,H)=>{if(bg){x.fillS
   x.strokeStyle=fg;x.lineWidth=6;x.stroke();}
   x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';__drawWrapped(x,text,W/2,H/2+2,W-36,H-10,'900',H*.52);},1024,Math.round(1024*h/w));
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
-const sign=textPanel('🌽 EUKER VR',4.4,.68,'#fef08a');sign.position.set(0,3.05,-4.6);scene.add(sign);
+/* Prominent in-world thumbnail banner: drawn canvas art only (no external
+   assets), high on the back wall above/behind the play area and menus.
+   Non-interactive, so it never blocks cards, buttons or the menu. */
+function makeGameBanner(){
+ const c=document.createElement('canvas');c.width=2048;c.height=560;
+ const x=c.getContext('2d'),W=2048,H=560;
+ const rr=(a,b,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h);};
+ const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#1a2e05');g.addColorStop(.55,'#3f6212');g.addColorStop(1,'#1a2e05');
+ rr(8,8,W-16,H-16,64);x.fillStyle=g;x.fill();
+ x.save();rr(8,8,W-16,H-16,64);x.clip();
+ x.globalAlpha=.16;x.fillStyle='#ffffff';x.textAlign='center';x.textBaseline='middle';
+ const suits=['♠','♥','♦','♣'];
+ for(let i=0;i<26;i++){x.font='900 '+(44+(i%4)*22)+'px system-ui';
+  x.fillText(suits[i%4],90+(i*173)%(W-140),70+(i*97)%(H-120));}
+ x.globalAlpha=1;
+ const glow=x.createRadialGradient(W/2,H/2,80,W/2,H/2,900);
+ glow.addColorStop(0,'rgba(255,255,255,.20)');glow.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=glow;x.fillRect(0,0,W,H);
+ /* fanned thumbnail cards, left */
+ const cards=[["J", "♠", "#111827"], ["J", "♣", "#111827"], ["A", "♥", "#dc2626"]];
+ cards.forEach((cd,i)=>{x.save();x.translate(238+i*118,292+(i===1?-26:14));x.rotate((i-1)*.24);
+  x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=26;x.shadowOffsetY=12;
+  rr(-104,-148,208,296,26);x.fillStyle='#fffdf5';x.fill();x.shadowBlur=0;x.shadowOffsetY=0;
+  x.lineWidth=7;x.strokeStyle='#facc15';x.stroke();
+  x.fillStyle=cd[2];x.textAlign='center';x.textBaseline='middle';
+  x.font='900 104px system-ui';x.fillText(cd[0],0,-58);
+  x.font='900 118px system-ui';x.fillText(cd[1],0,62);x.restore();});
+ /* popcorn + art, right */
+ x.textAlign='center';x.textBaseline='middle';
+ x.font='230px system-ui';x.fillText('🍿',1812,232);
+ x.font='120px system-ui';x.fillText('🌽',1812,424);
+ /* titles */
+ x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=14;x.shadowOffsetY=6;
+ x.fillStyle='#facc15';x.font='900 62px system-ui';
+ x.fillText('🍿  POPMASH GAMES  🍿',1036,92);
+ let ts=196;x.font='900 '+ts+'px system-ui';
+ while(x.measureText('EUKER').width>940&&ts>80){ts-=8;x.font='900 '+ts+'px system-ui';}
+ x.fillStyle='#ffffff';x.strokeStyle='#a3e635';x.lineWidth=4;
+ x.fillText('EUKER',1036,252);x.strokeText('EUKER',1036,252);
+ x.shadowBlur=8;x.fillStyle='#a3e635';x.font='900 58px system-ui';
+ x.fillText('VR EUCHRE · KERNAL EUKER',1036,382);
+ x.fillStyle='#fef9c3';let gs=46;x.font='800 '+gs+'px system-ui';
+ while(x.measureText('Bowers are top trump · makers need 3 tricks · first to 10').width>980&&gs>26){gs-=2;x.font='800 '+gs+'px system-ui';}
+ x.fillText('Bowers are top trump · makers need 3 tricks · first to 10',1036,462);
+ x.fillStyle='#ffffff';x.font='800 40px system-ui';
+ x.fillText('Pop in. Play free.',1036,518);
+ x.shadowBlur=0;x.shadowOffsetY=0;x.restore();
+ rr(14,14,W-28,H-28,58);x.lineWidth=12;x.strokeStyle='#facc15';x.stroke();
+ rr(38,38,W-76,H-76,44);x.lineWidth=4;x.strokeStyle='#a3e635';x.stroke();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(6.0,1.64),
+  new THREE.MeshBasicMaterial({map:t,transparent:true,fog:false}));
+ m.name='gameBanner';return m;
+}
+const sign=makeGameBanner();sign.position.set(0,3.42,-5.3);sign.rotation.x=.10;scene.add(sign);
 const rules=textPanel('First to 10 · bowers top trump · follow suit · makers need 3 tricks',3.5,.3,'#bbf7d0');
-rules.position.set(0,2.62,-4.6);scene.add(rules);
+rules.position.set(0,2.34,-5.3);scene.add(rules);
 const table=new THREE.Mesh(new THREE.CylinderGeometry(1.08,.88,.88,40),new THREE.MeshStandardMaterial({color:0x14532d,roughness:.55,metalness:.15}));
 table.position.set(0,.44,-1.3);scene.add(table);
 const felt=new THREE.Mesh(new THREE.CircleGeometry(1.07,40),new THREE.MeshStandardMaterial({color:0x166534,roughness:.8}));
@@ -388,7 +442,7 @@ renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.ord
    if(ctl.userData.line)ctl.userData.line.scale.z=d?Math.max(.02,d/4):1;
    if(d!==null&&d!==undefined&&(best===null||d<best)){best=d;bestRay=ray;}});
   if(bestRay)rayPick(bestRay,false);else if(!window.__vrGrabbed)setHover(null);}
- sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
+ sign.position.y=3.42+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
 
 /* --- text fit: word-wrap + shrink so panel text never clips --- */
 function __wrapLines(x,text,maxW){const words=String(text).split(/\s+/).filter(Boolean);const lines=[];let cur='';
