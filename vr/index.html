@@ -460,6 +460,16 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
     src.gamepad.hapticActuators[0].pulse(.7,120);}catch(e){}
   if(window.__vrSay)window.__vrSay('Recentered — facing the game.');}
  window.__vrRecenter=recenter;
+ let exitArmed=false;
+ function inProgress(){try{if(typeof phase!=='undefined')return phase!=='idle'&&phase!=='over';}catch(e){}
+  try{if(typeof state!=='undefined')return state==='playing'||state==='paused';}catch(e){}
+  try{if(typeof curGame!=='undefined')return !!curGame;}catch(e){}return false;}
+ async function exitVR(){if(inProgress()&&!exitArmed){exitArmed=true;drawMenu();
+   if(window.__vrSay)window.__vrSay('Game in progress. Tap Exit again to leave.');return;}
+  try{const s=renderer.xr.getSession&&renderer.xr.getSession();
+   if(s)await s.end();}catch(e){}
+  location.href='https://popmash.pages.dev/vr/';}
+ window.__vrExit=exitVR;
  let openCat=localStorage.getItem(MK+'-cat')||'Play';
  const rig0=rig.position.clone();
  // tuck scattered narrator/voice panels into the menu
@@ -472,9 +482,9 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  function playAction(){const b=document.getElementById('new')||document.getElementById('action')||
    document.getElementById('start')||document.getElementById('play');if(b)b.click();}
  // menu canvas
- const mc=document.createElement('canvas');mc.width=900;mc.height=1420;
+ const mc=document.createElement('canvas');mc.width=900;mc.height=1720;
  const mtex=new THREE.CanvasTexture(mc);mtex.colorSpace=THREE.SRGBColorSpace;
- const menu=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.58),
+ const menu=new THREE.Mesh(new THREE.PlaneGeometry(.95,1.82),
    new THREE.MeshBasicMaterial({map:mtex,transparent:true}));
  menu.position.set(-1.55,1.75,-1.8);menu.rotation.y=.55;menu.visible=menuOpen;scene.add(menu);
  let hits=[];
@@ -486,8 +496,8 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
    __fitLine(x,label,w-50,'800',44);x.fillText(label,70,y+h/2);
    if(fn)hits.push({x:40,y:y,w:w,h:h,fn:fn});return y+h+14;}
  function drawMenu(){const x=mc.getContext('2d');hits=[];
-   x.clearRect(0,0,900,1420);x.fillStyle='rgba(8,8,38,.96)';x.beginPath();
-   if(x.roundRect)x.roundRect(6,6,888,1408,36);else x.rect(6,6,888,1408);x.fill();
+   x.clearRect(0,0,900,1720);x.fillStyle='rgba(8,8,38,.96)';x.beginPath();
+   if(x.roundRect)x.roundRect(6,6,888,1708,36);else x.rect(6,6,888,1708);x.fill();
    x.strokeStyle='#ff2d96';x.lineWidth=7;x.stroke();
    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
    __fitLine(x,'🍿 MENU',800,'900',62);x.fillText('🍿 MENU',450,62);
@@ -524,6 +534,8 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
        openCat=open?'':cat;localStorage.setItem(MK+'-cat',openCat);drawMenu();},
        {bg:open?'rgba(120,20,80,.95)':'rgba(30,30,70,.95)'});
      if(open)for(const [label,fn] of cats[cat])y=row(x,y,820,78,'    '+label,fn);}
+   row(x,1590,820,100,exitArmed?'⚠ Tap again to exit — game in progress':'🚪 Exit to VR Arcade hub',()=>exitVR(),
+     {bg:exitArmed?'rgba(153,27,27,.97)':'rgba(91,16,48,.97)',border:'#fda4af'});
    mtex.needsUpdate=true;}
  function setMenu(on){menuOpen=on;menu.visible=on;localStorage.setItem(MK,on?'1':'0');
    if(on)drawMenu();}
@@ -549,6 +561,7 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
      x.strokeStyle='#ffd23c';x.lineWidth=4;x.stroke();x.fillStyle='#fff';
      __fitLine(x,label,260,'900',44);x.fillText(label,bx+150,662);
      thits.push({x:bx,y:610,w:300,h:100,fn:fn});};
+   x.fillStyle='rgba(91,16,48,.97)';x.beginPath();if(x.roundRect)x.roundRect(850,28,220,72,20);else x.rect(850,28,220,72);x.fill();x.strokeStyle='#fda4af';x.lineWidth=4;x.stroke();x.fillStyle='#fff';__fitLine(x,'🚪 Exit',190,'900',40);x.fillText('🚪 Exit',960,66);thits.push({x:850,y:28,w:220,h:72,fn:()=>exitVR()});
    if(step>0)btn(50,'◀ Back',()=>showTut(step-1));
    btn(400,'✖ Skip',endTut);
    btn(750,step===STEPS.length-1?'✔ Done':'Next ▶',
@@ -564,7 +577,7 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  // DOM menu button too
  const ui=document.getElementById('ui');
  if(ui){const b=document.createElement('button');b.className='alt';
-   b.textContent='🍿 Menu + Tutorial';b.onclick=()=>setMenu(!menuOpen);ui.appendChild(b);const rb=document.createElement('button');rb.className='alt';rb.textContent='🎯 Recenter';rb.onclick=()=>recenter();ui.appendChild(rb);}
+   b.textContent='🍿 Menu + Tutorial';b.onclick=()=>setMenu(!menuOpen);ui.appendChild(b);const rb=document.createElement('button');rb.className='alt';rb.textContent='🎯 Recenter';rb.onclick=()=>recenter();ui.appendChild(rb);const xb=document.createElement('button');xb.textContent='🚪 Exit to VR Arcade hub';xb.onclick=()=>exitVR();ui.appendChild(xb);}
  // clicks on menu/tutorial via controller trigger (UV)
  [0,1].forEach(i=>{try{const ctl=renderer.xr.getController(i);
   ctl.addEventListener('selectstart',()=>{
@@ -574,7 +587,7 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
    const targets=[];if(menu.visible)targets.push(menu);if(tut.visible)targets.push(tut);
    const hit=rc.intersectObjects(targets,false)[0];if(!hit||!hit.uv)return;
    const isMenu=hit.object===menu;
-   const px=hit.uv.x*(isMenu?900:1100),py=(1-hit.uv.y)*(isMenu?1420:760);
+   const px=hit.uv.x*(isMenu?900:1100),py=(1-hit.uv.y)*(isMenu?1720:760);
    const list=isMenu?hits:thits;
    const b=list.find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h);
    if(b)b.fn();});}catch(e){}});
