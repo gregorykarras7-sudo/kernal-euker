@@ -15,7 +15,34 @@ button,a.btn{border:2px solid #facc15;background:#713f12;color:#fff;font-weight:
 button:disabled{opacity:.45}button.alt,a.alt{background:#17172a;border-color:#4ade80;color:#ecfdf5}
 .small{font-size:12px;color:#a7b8ad;max-width:800px;line-height:1.45}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+/* --- grab-drag: squeeze your card, drop on table centre to play --- */
+(function(){let grabbed=null,grabCtl=null;
+ [0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
+  ctl.addEventListener('squeezestart',()=>{
+   if(window.__vrPanelOpen&&window.__vrPanelOpen())return;
+   const m=new THREE.Matrix4();m.identity().extractRotation(ctl.matrixWorld);
+   const rc=new THREE.Raycaster(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
+     new THREE.Vector3(0,0,-1).applyMatrix4(m));
+   const hits=rc.intersectObjects(interactives,true);
+   for(const h of hits){let o=h.object;while(o&&!o.userData.card)o=o.parent;
+     if(o&&hands[0].includes(o.userData.card)){grabbed=o;grabCtl=ctl;window.__vrGrabbed=true;
+       grabbed.scale.setScalar(1.18);
+       if(window.__vrSay)window.__vrSay('Holding '+name(o.userData.card)+'. Drop it on the table centre.');
+       return;}}});
+  ctl.addEventListener('squeezeend',()=>{
+   if(!grabbed||grabCtl!==ctl)return;
+   const card=grabbed.userData.card,pos=grabbed.position.clone();
+   grabbed.scale.setScalar(1);grabbed=null;grabCtl=null;window.__vrGrabbed=false;
+   if(pos.z<-1.0&&Math.abs(pos.x)<.8)tapCard(card);else render();});});
+ setInterval(()=>{if(!grabbed||!grabCtl)return;
+  const m=new THREE.Matrix4();m.identity().extractRotation(grabCtl.matrixWorld);
+  const origin=new THREE.Vector3().setFromMatrixPosition(grabCtl.matrixWorld);
+  const dir=new THREE.Vector3(0,0,-1).applyMatrix4(m);
+  grabbed.position.copy(origin.addScaledVector(dir,1.05));
+  grabbed.rotation.set(-.18,0,0);},30);
+})();
+</script>
 </head><body>
 <div id="ui">
 <h1>🌽 <span>Euker</span> VR</h1>
@@ -26,7 +53,7 @@ button:disabled{opacity:.45}button.alt,a.alt{background:#17172a;border-color:#4a
 <button id="new" class="alt">↻ New game</button>
 <a class="btn alt" href="../">← Kernal Euker</a>
 </div>
-<div class="small">Quest: Enter VR, point a controller at a card/button and pull the trigger. No headset? Drag to look, tap. Simplified VR Euchre: you + partner bot vs two opponent bots, 5 cards each (9–A), order up or call trump, bowers are top trump, follow suit if you can. Makers need 3 tricks (march = 2 pts, euchre = 2 to defenders), no loners. First team to 10 wins.</div>
+<div class="small">VR v1.3.4 · </div><div class="small">Quest: Enter VR, point a controller at a card/button and pull the trigger. No headset? Drag to look, tap. Simplified VR Euchre: you + partner bot vs two opponent bots, 5 cards each (9–A), order up or call trump, bowers are top trump, follow suit if you can. Makers need 3 tricks (march = 2 pts, euchre = 2 to defenders), no loners. First team to 10 wins.</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -36,7 +63,7 @@ const RANKS={9:'9',10:'10',11:'J',12:'Q',13:'K',14:'A'};
 const SEATS=['You','Opp ◀','Partner','Opp ▶']; // 0 you,1 left opp,2 partner,3 right opp; teams 0&2 vs 1&3
 const TARGET=10;
 let usScore=0,themScore=0,dealer=3,phase='idle',hands=[[],[],[],[]],upcard=null,trump=null,maker=null;
-let trick=[],leader=0,turn=0,tricksUs=0,tricksThem=0,busy=false,handNo=0,selected=null,bidRound=1;
+let trick=[],leader=0,turn=0,tricksUs=0,tricksThem=0,busy=false,handNo=0,selected=null,bidRound=1,gen=0,bidOrder=[],bidIdx=0,stuck=false;
 const name=c=>RANKS[c.r]+SUITS[c.s];
 const isRed=s=>s===1||s===2;
 function effSuit(c){if(trump===null)return c.s;
@@ -55,11 +82,14 @@ function handPower(hand,suit){const save=trump;trump=suit;
  trump=save;return p;}
 /* ---------- three scene ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07130d);scene.fog=new THREE.Fog(0x07130d,7,22);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);
 const rig=new THREE.Group();rig.position.set(0,1.55,.65);rig.add(camera);scene.add(rig);
+try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
+renderer.xr.addEventListener('sessionstart',()=>{rig.position.y-=1.55;});
+renderer.xr.addEventListener('sessionend',()=>{rig.position.y+=1.55;});
 scene.add(new THREE.HemisphereLight(0xffffff,0x1c3a28,1.8));
 const glow=new THREE.PointLight(0xfacc15,26,18);glow.position.set(0,3.2,-1.5);scene.add(glow);
 const glow2=new THREE.PointLight(0x4ade80,14,14);glow2.position.set(2.4,2.2,-2);scene.add(glow2);
@@ -131,7 +161,11 @@ function legalCards(seat){const hand=hands[seat];
  if(!trick.length)return hand.slice();
  const led=effSuit(trick[0].card),follow=hand.filter(c=>effSuit(c)===led);
  return follow.length?follow:hand.slice();}
-function render(){scene.remove(cardGroup);scene.remove(buttonGroup);
+function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();
+ if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
+  if(m.map)m.map.dispose();m.dispose();});}});}
+function render(){disposeGroup(cardGroup);disposeGroup(buttonGroup);
+ scene.remove(cardGroup);scene.remove(buttonGroup);hovered=null;
  cardGroup=new THREE.Group();buttonGroup=new THREE.Group();scene.add(cardGroup,buttonGroup);interactives=[];
  if(phase==='idle'||phase==='over'){addButton(phase==='over'?'↻ Play again':'▶ Start game',0,1.28,'start');
   actionBtn.textContent=phase==='over'?'↻ Play again':'▶ Start';}
@@ -162,7 +196,8 @@ function render(){scene.remove(cardGroup);scene.remove(buttonGroup);
   addButton('Pass',.36,1.34,'pass',.5);actionBtn.textContent='Order up '+SUITS[upcard.s]+' or Pass (in 3D)';}
  if(phase==='bid2'){SUITS.forEach((s,i)=>{if(i!==upcard.s)
    addButton('Call '+s,-.72+ [0,1,2,3].filter(x=>x!==upcard.s).indexOf(i)*.48,1.34,'call'+i,.44);});
-  addButton('Pass',0,1.12,'pass',.5);actionBtn.textContent='Call a suit or Pass (in 3D)';}
+  if(!stuck)addButton('Pass',0,1.12,'pass',.5);
+  actionBtn.textContent=stuck?'Stuck dealer — call a suit (in 3D)':'Call a suit or Pass (in 3D)';}
  if(phase==='discard'){addButton('Discard picked card',0,1.34,'confirmDiscard',.78);
   actionBtn.textContent='Discard picked card';}
  if(phase==='handOver'){addButton(usScore>=TARGET||themScore>=TARGET?'🏆 See result':'▶ Next hand',0,1.32,'next',.66);
@@ -171,27 +206,42 @@ function render(){scene.remove(cardGroup);scene.remove(buttonGroup);
  drawScore();}
 function setPhaseStatus(s){setStatus(s);render();}
 /* ---------- game flow ---------- */
-function newGame(){usScore=0;themScore=0;dealer=3;handNo=0;deal();}
+function newGame(){gen++;usScore=0;themScore=0;dealer=3;handNo=0;deal();}
 function deal(){handNo++;dealer=(dealer+1)%4;const d=deck();
  hands=[d.slice(0,5),d.slice(5,10),d.slice(10,15),d.slice(15,20)];
  hands[0].sort((a,b)=>a.s-b.s||b.r-a.r);
  upcard=d[20];trump=null;maker=null;trick=[];tricksUs=0;tricksThem=0;
- selected=null;busy=false;bidRound=1;phase='bid1';
- setPhaseStatus('Hand '+handNo+' — '+SEATS[dealer]+' dealt. Upcard '+name(upcard)+'. Order up '+SUITS[upcard.s]+' or pass?');}
-function botsBidRound1(){ // seats after you in order until dealer; you already passed
- const order=[1,2,3].filter(s=>true);
- for(const seat of order){const p=handPower(hands[seat],upcard.s),n=trumpCount(hands[seat],upcard.s);
-  const dealerBonus=seat===dealer?4:0,partnerBonus=(seat===2&&dealer===0)?3:0;
-  if(n>=3||p+dealerBonus+partnerBonus>=26){startPlay(upcard.s,seat,true);return;}}
- phase='bid2';bidRound=2;
- setPhaseStatus('Everyone passed. Call a trump suit (not '+SUITS[upcard.s]+') or pass — dealer is stuck if all pass.');}
-function botsBidRound2(){for(const seat of[1,2,3]){let bestSuit=null,bestP=0;
-  for(let s=0;s<4;s++){if(s===upcard.s)continue;const p=handPower(hands[seat],s);
-   if(p>bestP){bestP=p;bestSuit=s;}}
-  if(bestP>=24||trumpCount(hands[seat],bestSuit)>=3){startPlay(bestSuit,seat,false);return;}}
+ selected=null;busy=false;bidRound=1;stuck=false;gen++;
+ bidOrder=[1,2,3,4].map(i=>(dealer+i)%4);bidIdx=0;phase='bid1';
+ setPhaseStatus('Hand '+handNo+' — '+SEATS[dealer]+' dealt. Upcard '+name(upcard)+'. Bidding starts left of dealer.');
+ advanceBid1();}
+function botWantsOrder(seat){const p=handPower(hands[seat],upcard.s),n=trumpCount(hands[seat],upcard.s);
+ const dealerBonus=seat===dealer?4:0,partnerBonus=(seat===2&&dealer===0)?3:0;
+ return n>=3||p+dealerBonus+partnerBonus>=26;}
+function advanceBid1(){while(bidIdx<4){const seat=bidOrder[bidIdx];
+  if(seat===0){phase='bid1';
+   setPhaseStatus('Upcard '+name(upcard)+' — order up '+SUITS[upcard.s]+' or pass?'+(dealer===0?' (You dealt.)':''));return;}
+  if(botWantsOrder(seat)){startPlay(upcard.s,seat,true);return;}
+  bidIdx++;}
+ bidRound=2;bidIdx=0;phase='bid2';
+ setPhaseStatus('Everyone passed. Call a trump suit (not '+SUITS[upcard.s]+') or pass — dealer is stuck if all pass.');
+ advanceBid2();}
+function botBestCall(seat){let bestSuit=null,bestP=0;
+ for(let s2=0;s2<4;s2++){if(s2===upcard.s)continue;const p=handPower(hands[seat],s2);
+  if(p>bestP){bestP=p;bestSuit=s2;}}
+ return{bestSuit,bestP};}
+function advanceBid2(){while(bidIdx<4){const seat=bidOrder[bidIdx];
+  if(seat===0){phase='bid2';
+   setPhaseStatus(stuck?'You are the stuck dealer — you must call a suit (not '+SUITS[upcard.s]+').'
+    :'Call a trump suit (not '+SUITS[upcard.s]+') or pass?');return;}
+  const{bestSuit,bestP}=botBestCall(seat);
+  if(bestP>=24||trumpCount(hands[seat],bestSuit)>=3){startPlay(bestSuit,seat,false);return;}
+  bidIdx++;}
  // stick the dealer
- let bestSuit=null,bestP=-1;for(let s=0;s<4;s++){if(s===upcard.s)continue;
-  const p=handPower(hands[dealer],s);if(p>bestP){bestP=p;bestSuit=s;}}
+ if(dealer===0){stuck=true;bidIdx=bidOrder.indexOf(0);phase='bid2';
+  setPhaseStatus('Everyone passed — you are the stuck dealer and must call a suit (not '+SUITS[upcard.s]+').');
+  render();return;}
+ const{bestSuit}=botBestCall(dealer);
  startPlay(bestSuit,dealer,false,'Dealer is stuck and must call. ');}
 function startPlay(suit,makerSeat,orderedUp,prefix=''){trump=suit;maker=makerSeat;
  let msg=prefix+SEATS[makerSeat]+(orderedUp?' ordered up ':' called ')+SUITS[suit]+' trump. ';
@@ -225,7 +275,7 @@ function playCard(seat,c){hands[seat]=hands[seat].filter(x=>x!==c);trick.push({s
  const win=trickWinner(),us=win===0||win===2;
  if(us)tricksUs++;else tricksThem++;
  busy=true;setPhaseStatus(SEATS[seat]+' plays '+name(c)+'. '+(us?'We':'They')+' take the trick ('+SEATS[win]+') — tricks '+tricksUs+'–'+tricksThem+'.');
- setTimeout(()=>{busy=false;trick=[];leader=win;turn=win;
+ const g=gen;setTimeout(()=>{if(g!==gen)return;busy=false;trick=[];leader=win;turn=win;
   if(!hands[0].length&&!hands[1].length){scoreHand();return;}
   setPhaseStatus(SEATS[win]+' leads. '+(turn===0?'Your play.':''));
   if(turn!==0)botPlaySoon();},1400);}
@@ -253,7 +303,7 @@ function botChoose(seat){const legal=legalCards(seat),partner=(seat+2)%4;
   return winners[0];}
  return byStrength[0];}
 function botPlaySoon(){if(phase!=='play'||turn===0)return;busy=true;render();
- setTimeout(()=>{busy=false;if(phase!=='play'||turn===0)return;
+ const g=gen;setTimeout(()=>{if(g!==gen)return;busy=false;if(phase!=='play'||turn===0)return;
   playCard(turn,botChoose(turn));},800);}
 function scoreHand(){const makerUs=maker%2===0,makerTricks=makerUs?tricksUs:tricksThem;
  let msg;
@@ -269,8 +319,9 @@ function scoreHand(){const makerUs=maker%2===0,makerTricks=makerUs?tricksUs:tric
 function doAction(a){if(busy)return;
  if(a==='start')newGame();
  else if(a==='orderUp'&&phase==='bid1')startPlay(upcard.s,0,true);
- else if(a==='pass'&&phase==='bid1')botsBidRound1();
- else if(a==='pass'&&phase==='bid2')botsBidRound2();
+ else if(a==='pass'&&phase==='bid1'){bidIdx++;advanceBid1();}
+ else if(a==='pass'&&phase==='bid2'){if(stuck){setStatus('Stuck dealer must call a suit.');return;}
+  bidIdx++;advanceBid2();}
  else if(a.startsWith('call')&&phase==='bid2')startPlay(+a.slice(4),0,false);
  else if(a==='confirmDiscard'&&phase==='discard'){
   if(!selected){setStatus('Tap a card to discard first.');return;}
@@ -287,18 +338,20 @@ const raycaster=new THREE.Raycaster(),tempM=new THREE.Matrix4();let hovered=null
 function setHover(obj){if(hovered===obj)return;
  if(hovered)hovered.scale.setScalar(1);hovered=obj;
  if(hovered)hovered.scale.setScalar(1.13);}
-function rayPick(ray,activate){raycaster.ray.copy(ray);
+function rayPick(ray,activate,hover=true){
+ if(window.__vrPanelOpen&&window.__vrPanelOpen()){if(hover&&!activate)setHover(null);return null;}
+ raycaster.ray.copy(ray);
  const hits=raycaster.intersectObjects(interactives,true);
  for(const h of hits){let o=h.object;while(o&&!o.userData.action)o=o.parent;
   if(o){if(activate){const a=o.userData.action;
      if(typeof a==='function')a();else doAction(a);}
-   else setHover(o);return true;}}
- if(!activate)setHover(null);return false;}
+   else if(hover&&!window.__vrGrabbed)setHover(o);return h.distance;}}
+ if(!activate&&hover&&!window.__vrGrabbed)setHover(null);return null;}
 [0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-4)]),
   new THREE.LineBasicMaterial({color:0xfacc15}));ctl.add(line);
  const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),new THREE.MeshBasicMaterial({color:0xfacc15}));
- dot.position.z=-.05;ctl.add(dot);
+ dot.position.z=-.05;ctl.add(dot);ctl.userData.line=line;
  ctl.addEventListener('selectstart',()=>{tempM.identity().extractRotation(ctl.matrixWorld);
   rayPick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
    new THREE.Vector3(0,0,-1).applyMatrix4(tempM)),true);});
@@ -316,7 +369,9 @@ addEventListener('pointerup',e=>{const wasDrag=moved>8;drag=null;
  const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
  raycaster.setFromCamera(mouse,camera);rayPick(raycaster.ray,true);});
 const enterBtn=document.getElementById('enter');
-if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{enterBtn.disabled=!ok;}).catch(()=>{});}
+if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{enterBtn.disabled=!ok;
+ if(!ok)enterBtn.textContent='🥽 No VR headset here';}).catch(()=>{enterBtn.textContent='🥽 VR unavailable here';});}
+else enterBtn.textContent='🥽 VR not supported here';
 enterBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
  await renderer.xr.setSession(s);document.getElementById('ui').style.display='none';
  s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
@@ -324,10 +379,15 @@ enterBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immers
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 setPhaseStatus('Welcome to Euker VR — first team to '+TARGET+'. Tap Start game.');
 renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
- else{[0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
+ else{let best=null,bestRay=null;
+  [0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
    tempM.identity().extractRotation(ctl.matrixWorld);
-   rayPick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
-    new THREE.Vector3(0,0,-1).applyMatrix4(tempM)),false);});}
+   const ray=new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
+    new THREE.Vector3(0,0,-1).applyMatrix4(tempM));
+   const d=rayPick(ray,false,false);
+   if(ctl.userData.line)ctl.userData.line.scale.z=d?Math.max(.02,d/4):1;
+   if(d!==null&&d!==undefined&&(best===null||d<best)){best=d;bestRay=ray;}});
+  if(bestRay)rayPick(bestRay,false);else if(!window.__vrGrabbed)setHover(null);}
  sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
 
 /* --- text fit: word-wrap + shrink so panel text never clips --- */
@@ -337,7 +397,7 @@ function __wrapLines(x,text,maxW){const words=String(text).split(/\s+/).filter(B
  if(cur)lines.push(cur);return lines.length?lines:[''];}
 function __drawWrapped(x,text,cx,cy,maxW,maxH,weight,maxFs){
  let fs=maxFs,lines=[];
- while(fs>18){x.font=weight+' '+fs+'px system-ui';lines=__wrapLines(x,text,maxW);
+ while(fs>11){x.font=weight+' '+fs+'px system-ui';lines=__wrapLines(x,text,maxW);
   if(lines.length*fs*1.18<=maxH)break;fs-=3;}
  x.font=weight+' '+fs+'px system-ui';
  const lh=fs*1.18,y0=cy-(lines.length-1)*lh/2;
@@ -381,11 +441,11 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
   if(/\bnarrator (on|off)\b/.test(t)){setNarr(t.includes('narrator on'));return;}
   if(/\bvoice off\b/.test(t)){setVoice(false);return;}
   
-  if(/\bnew game\b|\bstart\b/.test(t)){newGame();return;}
+  if(/\bnew game\b|\bstart game\b/.test(t)){newGame();return;}
   if(/\border up\b/.test(t)){doAction('orderUp');return;}
   if(/\bpass\b/.test(t)){doAction('pass');return;}
   if(/\bconfirm\b/.test(t)){doAction('confirmDiscard');return;}
-  if(/\bnext\b/.test(t)){doAction('next');return;}
+  if(/\bnext hand\b/.test(t)){doAction('next');return;}
   const call=t.match(/call (spades|hearts|diamonds|clubs)/);
   if(call){doAction('call'+['spades','hearts','diamonds','clubs'].indexOf(call[1]));return;}
   const cd=cardIn(t);
@@ -446,15 +506,16 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  const SLUG='euker',MOVE=true;
  const MK='popmash-vr-menu-'+SLUG,TK='popmash-vr-tutorial-'+SLUG,LK='popmash-vr-loco-'+SLUG,SK='popmash-vr-sound-'+SLUG;
  let menuOpen=localStorage.getItem(MK)==='1';
- let loco=localStorage.getItem(LK)||'smooth'; // smooth|fly|teleport
+ let loco=['smooth','fly','teleport'].includes(localStorage.getItem(LK))?localStorage.getItem(LK):'smooth'; // smooth|fly|teleport
  let soundOn=localStorage.getItem(SK)!=='0';
- let panelH=+(localStorage.getItem(SK+'-ph')||0),panelD=+(localStorage.getItem(SK+'-pd')||0);
+ let panelH=Math.max(-.8,Math.min(.8,+(localStorage.getItem(SK+'-ph')||0)||0)),panelD=Math.max(-.8,Math.min(1.2,+(localStorage.getItem(SK+'-pd')||0)||0));
+ window.__vrSound=soundOn;
  function applyPanel(){menu.position.y=1.75+panelH;menu.position.z=-1.8-panelD;
   tut.position.y=1.85+panelH;tut.position.z=-2.1-panelD;
   try{if(typeof gpanel!=='undefined'){gpanel.position.y=1.8+panelH;gpanel.position.z=-2.7-panelD;
    gframe.position.y=1.8+panelH;gframe.position.z=-2.74-panelD;}}catch(e){}
   localStorage.setItem(SK+'-ph',panelH);localStorage.setItem(SK+'-pd',panelD);}
- function recenter(){rig.position.copy(rig0);rig.rotation.set(0,0,0);
+ function recenter(){rig.position.copy(rig0);rig.position.y=renderer.xr.isPresenting?0:1.55;rig.rotation.set(0,0,0);
   try{const s=renderer.xr.getSession();if(s)for(const src of s.inputSources)
    if(src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0])
     src.gamepad.hapticActuators[0].pulse(.7,120);}catch(e){}
@@ -463,8 +524,9 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  let exitArmed=false;
  function inProgress(){try{if(typeof phase!=='undefined')return phase!=='idle'&&phase!=='over';}catch(e){}
   try{if(typeof state!=='undefined')return state==='playing'||state==='paused';}catch(e){}
-  try{if(typeof curGame!=='undefined')return !!curGame;}catch(e){}return false;}
- async function exitVR(){if(inProgress()&&!exitArmed){exitArmed=true;drawMenu();
+  try{if(typeof curGame!=='undefined')return !!curGame;}catch(e){}
+  try{if(typeof over!=='undefined')return !over;}catch(e){}return false;}
+ async function exitVR(){if(inProgress()&&!exitArmed){exitArmed=true;drawMenu();setTimeout(()=>{exitArmed=false;drawMenu();},4000);
    if(window.__vrSay)window.__vrSay('Game in progress. Tap Exit again to leave.');return;}
   try{const s=renderer.xr.getSession&&renderer.xr.getSession();
    if(s)await s.end();}catch(e){}
@@ -493,8 +555,8 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
    if(x.roundRect)x.roundRect(40,y,w,h,22);else x.rect(40,y,w,h);x.fill();
    x.strokeStyle=opts.border||'#ffd23c';x.lineWidth=3;x.stroke();
    x.fillStyle='#fff';x.textAlign='left';x.textBaseline='middle';
-   __fitLine(x,label,w-50,'800',44);x.fillText(label,70,y+h/2);
-   if(fn)hits.push({x:40,y:y,w:w,h:h,fn:fn});return y+h+14;}
+   __fitLine(x,label,w-50,'800',40);x.fillText(label,70,y+h/2);
+   if(fn)hits.push({x:40,y:y,w:w,h:h,fn:fn});return y+h+10;}
  function drawMenu(){const x=mc.getContext('2d');hits=[];
    x.clearRect(0,0,900,1720);x.fillStyle='rgba(8,8,38,.96)';x.beginPath();
    if(x.roundRect)x.roundRect(6,6,888,1708,36);else x.rect(6,6,888,1708);x.fill();
@@ -502,8 +564,8 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
    __fitLine(x,'🍿 MENU',800,'900',62);x.fillText('🍿 MENU',450,62);
    x.font='700 30px system-ui';x.fillStyle='#cbd5e1';
-   x.fillText('Squeeze or Y / B button opens + closes this menu',450,112);
-   let y=145;
+   x.fillText('Y / B button opens + closes · squeeze grip grabs a card',450,112);
+   let y=138;
    const cats={
     '▶ Play':[['↻ New game / Start',()=>{playAction();}],
       ['✖ Close menu',()=>setMenu(false)]],
@@ -520,7 +582,7 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
       ['   ▶ Farther',()=>{panelD=Math.min(1.2,panelD+.1);applyPanel();drawMenu();}],
       ['⌂ Reset panel height/distance',()=>{panelH=0;panelD=0;applyPanel();drawMenu();}],
       ['🔊 Sound: '+(soundOn?'ON':'OFF'),()=>{soundOn=!soundOn;
-        localStorage.setItem(SK,soundOn?'1':'0');
+        localStorage.setItem(SK,soundOn?'1':'0');window.__vrSound=soundOn;
         try{if(typeof AC!=='undefined'&&AC){soundOn?AC.resume():AC.suspend();}}catch(e){}
         drawMenu();}]],
     '🎤 Voice':[
@@ -530,17 +592,18 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
       ['🎓 Tutorial (step by step)',()=>{setMenu(false);showTut(0);}],
       ['👋 How to play',()=>{setMenu(false);showTut(0);}]]};
    for(const cat in cats){const open=openCat===cat;
-     y=row(x,y,820,86,(open?'▾ ':'▸ ')+cat,()=>{
+     y=row(x,y,820,72,(open?'▾ ':'▸ ')+cat,()=>{
        openCat=open?'':cat;localStorage.setItem(MK+'-cat',openCat);drawMenu();},
        {bg:open?'rgba(120,20,80,.95)':'rgba(30,30,70,.95)'});
-     if(open)for(const [label,fn] of cats[cat])y=row(x,y,820,78,'    '+label,fn);}
+     if(open)for(const [label,fn] of cats[cat])y=row(x,y,820,62,'    '+label,fn);}
    row(x,1590,820,100,exitArmed?'⚠ Tap again to exit — game in progress':'🚪 Exit to VR Arcade hub',()=>exitVR(),
      {bg:exitArmed?'rgba(153,27,27,.97)':'rgba(91,16,48,.97)',border:'#fda4af'});
    mtex.needsUpdate=true;}
+ window.__vrPanelOpen=()=>menu.visible||tut.visible;
  function setMenu(on){menuOpen=on;menu.visible=on;localStorage.setItem(MK,on?'1':'0');
    if(on)drawMenu();}
  // tutorial / welcome panel
- const STEPS=[["\ud83d\udc4b Welcome!", "First team to 10. Bowers are top trump. Follow suit if you can; makers need 3 tricks. The status panel always tells you what to do next."], ["\ud83c\udfae Controls", "Point your controller ray at cards, squares or buttons and pull the trigger to tap them. Left thumbstick moves you, right thumbstick snap-turns. Move modes (smooth, fly, teleport steps) are in Settings."], ["\ud83c\udf7f Menu", "Squeeze the grip, or press Y / B, to open the menu. Play, Settings, Voice and Help expand and collapse. The Quest Meta button is system-reserved: hold it to recenter in the system. In here, use 🎯 Recenter in Settings, or hold a thumbstick click for 1 second."], ["\ud83c\udfa4 Voice + Narrator", "Turn Narrator and Voice commands on or off in the Voice menu \u2014 remembered on this device. Say: play jack of spades, order up, pass, call hearts, confirm, new game. Ordinary speech is ignored."], ["\u2714 Ready", "Tap Done to play. Reopen this tutorial any time from Help in the menu."]];
+ const STEPS=[["\ud83d\udc4b Welcome!", "First team to 10. Bowers are top trump. Follow suit if you can; makers need 3 tricks. The status panel always tells you what to do next."], ["\ud83c\udfae Controls", "Point your controller ray at cards, squares or buttons and pull the trigger to tap them. Left thumbstick moves you, right thumbstick snap-turns. Move modes (smooth, fly, teleport steps) are in Settings."], ["\ud83c\udf7f Menu", "Press Y / B to open the menu. Squeeze the grip on a card to grab it, release over the table to play it. Play, Settings, Voice and Help expand and collapse. The Quest Meta button is system-reserved: hold it to recenter in the system. In here, use 🎯 Recenter in Settings, or hold a thumbstick click for 1 second."], ["\ud83c\udfa4 Voice + Narrator", "Turn Narrator and Voice commands on or off in the Voice menu \u2014 remembered on this device. Say: play jack of spades, order up, pass, call hearts, confirm, new game. Ordinary speech is ignored."], ["\u2714 Ready", "Tap Done to play. Reopen this tutorial any time from Help in the menu."]];
  const tc=document.createElement('canvas');tc.width=1100;tc.height=760;
  const ttex=new THREE.CanvasTexture(tc);ttex.colorSpace=THREE.SRGBColorSpace;
  const tut=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.17),
@@ -577,7 +640,7 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  // DOM menu button too
  const ui=document.getElementById('ui');
  if(ui){const b=document.createElement('button');b.className='alt';
-   b.textContent='🍿 Menu + Tutorial';b.onclick=()=>setMenu(!menuOpen);ui.appendChild(b);const rb=document.createElement('button');rb.className='alt';rb.textContent='🎯 Recenter';rb.onclick=()=>recenter();ui.appendChild(rb);const xb=document.createElement('button');xb.textContent='🚪 Exit to VR Arcade hub';xb.onclick=()=>exitVR();ui.appendChild(xb);}
+   b.textContent='🍿 Menu';b.onclick=()=>setMenu(!menuOpen);ui.appendChild(b);const tb=document.createElement('button');tb.className='alt';tb.textContent='🎓 Tutorial';tb.onclick=()=>showTut(0);ui.appendChild(tb);const rb=document.createElement('button');rb.className='alt';rb.textContent='🎯 Recenter';rb.onclick=()=>recenter();ui.appendChild(rb);const xb=document.createElement('button');xb.textContent='🚪 Exit to VR Arcade hub';xb.onclick=()=>exitVR();ui.appendChild(xb);}
  // clicks on menu/tutorial via controller trigger (UV)
  [0,1].forEach(i=>{try{const ctl=renderer.xr.getController(i);
   ctl.addEventListener('selectstart',()=>{
@@ -591,6 +654,25 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
    const list=isMenu?hits:thits;
    const b=list.find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h);
    if(b)b.fn();});}catch(e){}});
+ addEventListener('pointerup',e=>{if(renderer.xr.isPresenting||e.target.closest('#ui'))return;
+  if(!menu.visible&&!tut.visible)return;
+  const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);
+  const targets=[];if(menu.visible)targets.push(menu);if(tut.visible)targets.push(tut);
+  const hit=rc.intersectObjects(targets,false)[0];if(!hit||!hit.uv)return;
+  const isMenu=hit.object===menu;
+  const px=hit.uv.x*(isMenu?900:1100),py=(1-hit.uv.y)*(isMenu?1720:760);
+  const b=(isMenu?hits:thits).find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h);
+  if(b)b.fn();});
+ // select click sound + haptic tick (gated by Sound setting)
+ [0,1].forEach(i=>{try{renderer.xr.getController(i).addEventListener('selectstart',()=>{
+   try{const ses=renderer.xr.getSession();const src=ses&&ses.inputSources[i];
+    const ha=src&&src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0];
+    if(ha)ha.pulse(.35,40);}catch(e){}
+   if(!soundOn)return;try{const AC=window.AudioContext||window.webkitAudioContext;
+    const ac=window.__vrAC||(window.__vrAC=new AC());if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;
+    g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.09);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.1);}catch(e){}});}catch(e){}});
  // locomotion + menu button polling (squeeze / Y-B; Quest system menu button is reserved)
  let prevBtn={},snapCool=0,teleCool=0,holdStart={};
  setInterval(()=>{const s=renderer.xr.getSession&&renderer.xr.getSession();if(!s)return;
@@ -599,12 +681,10 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
      const gp=src.gamepad,ax=gp.axes.length>=4?gp.axes[2]:gp.axes[0]||0,
            ay=gp.axes.length>=4?gp.axes[3]:gp.axes[1]||0;
      const key=src.handedness;
-     const menuBtn=!!(gp.buttons[1]&&gp.buttons[1].pressed)||
-                   !!(gp.buttons[5]&&gp.buttons[5].pressed);
+     const menuBtn=!!(gp.buttons[5]&&gp.buttons[5].pressed);
      if(menuBtn&&!prevBtn[key])setMenu(!menuOpen);
      prevBtn[key]=menuBtn;
-     const holdBtn=!!(gp.buttons[3]&&gp.buttons[3].pressed)||
-                   !!(gp.buttons[5]&&gp.buttons[5].pressed);
+     const holdBtn=!!(gp.buttons[3]&&gp.buttons[3].pressed);
      if(holdBtn){if(!holdStart[key])holdStart[key]=Date.now();
        else if(Date.now()-holdStart[key]>1000){holdStart[key]=Date.now()+99999;recenter();}}
      else holdStart[key]=0;
@@ -623,7 +703,7 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
      if(src.handedness==='right'){
        if(Math.abs(ax)>.65&&snapCool<=0){snapCool=400;rig.rotation.y-=Math.sign(ax)*Math.PI/6;}
        if(loco==='fly'&&Math.abs(ay)>.2)
-         rig.position.y=Math.max(-.6,Math.min(1.4,rig.position.y-ay*.045));}
+         rig.position.y=Math.max(renderer.xr.isPresenting?-.6:.95,Math.min(renderer.xr.isPresenting?.8:2.35,rig.position.y-ay*.045));}
    }},50);
 })();
 </script></body></html>
