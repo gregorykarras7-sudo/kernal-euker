@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kernal Euker VR</title>
+<meta name="description" content="Play Kernal Euker (Euchre) in immersive VR — 3D cards, bowers, partner bot, first to 10.">
+<link rel="icon" href="../icon-192.svg">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#07130d;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+canvas{display:block}
+#ui{position:fixed;inset:auto 0 0 0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px;background:linear-gradient(transparent,rgba(3,18,10,.94) 35%);z-index:5;text-align:center}
+h1{margin:0;font-size:26px}h1 span{color:#facc15}
+#status{font-size:15px;color:#fef9c3;min-height:20px;max-width:780px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button,a.btn{border:2px solid #facc15;background:#713f12;color:#fff;font-weight:800;font-size:16px;padding:11px 20px;border-radius:999px;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.45}button.alt,a.alt{background:#17172a;border-color:#4ade80;color:#ecfdf5}
+.small{font-size:12px;color:#a7b8ad;max-width:800px;line-height:1.45}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<div id="ui">
+<h1>🌽 Kernal <span>Euker</span> VR</h1>
+<div id="status">Loading cards…</div>
+<div class="row">
+<button id="enter" disabled>🥽 Enter VR</button>
+<button id="action" class="alt">▶ Start</button>
+<button id="new" class="alt">↻ New game</button>
+<a class="btn alt" href="../">← Kernal Euker</a>
+</div>
+<div class="small">Quest: Enter VR, point a controller at a card/button and pull the trigger. No headset? Drag to look, tap. Simplified VR Euchre: you + partner bot vs two opponent bots, 5 cards each (9–A), order up or call trump, bowers are top trump, follow suit if you can. Makers need 3 tricks (march = 2 pts, euchre = 2 to defenders), no loners. First team to 10 wins.</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+const statusEl=document.getElementById('status'),actionBtn=document.getElementById('action');
+const SUITS=['♠','♥','♦','♣'],SUIT_NAMES=['spades','hearts','diamonds','clubs'];
+const RANKS={9:'9',10:'10',11:'J',12:'Q',13:'K',14:'A'};
+const SEATS=['You','Opp ◀','Partner','Opp ▶']; // 0 you,1 left opp,2 partner,3 right opp; teams 0&2 vs 1&3
+const TARGET=10;
+let usScore=0,themScore=0,dealer=3,phase='idle',hands=[[],[],[],[]],upcard=null,trump=null,maker=null;
+let trick=[],leader=0,turn=0,tricksUs=0,tricksThem=0,busy=false,handNo=0,selected=null,bidRound=1;
+const name=c=>RANKS[c.r]+SUITS[c.s];
+const isRed=s=>s===1||s===2;
+function effSuit(c){if(trump===null)return c.s;
+ if(c.r===11&&(c.s===trump||isRed(c.s)===isRed(trump)))return trump;return c.s;}
+function strength(c){const es=effSuit(c);
+ if(es===trump){if(c.r===11&&c.s===trump)return 100; // right bower
+  if(c.r===11)return 99; // left bower
+  return 80+c.r;} // A=94 K93 Q92 10=90 9=89
+ return c.r;}
+function deck(){const d=[];for(let s=0;s<4;s++)for(const r of[9,10,11,12,13,14])d.push({r,s});
+ for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+function trumpCount(hand,suit){const save=trump;trump=suit;
+ const n=hand.filter(c=>effSuit(c)===suit).length;trump=save;return n;}
+function handPower(hand,suit){const save=trump;trump=suit;
+ const p=hand.reduce((a,c)=>a+(effSuit(c)===suit?strength(c)-80:0)+(c.r===14&&effSuit(c)!==suit?3:0),0);
+ trump=save;return p;}
+/* ---------- three scene ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07130d);scene.fog=new THREE.Fog(0x07130d,7,22);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);
+const rig=new THREE.Group();rig.position.set(0,1.55,.65);rig.add(camera);scene.add(rig);
+scene.add(new THREE.HemisphereLight(0xffffff,0x1c3a28,1.8));
+const glow=new THREE.PointLight(0xfacc15,26,18);glow.position.set(0,3.2,-1.5);scene.add(glow);
+const glow2=new THREE.PointLight(0x4ade80,14,14);glow2.position.set(2.4,2.2,-2);scene.add(glow2);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(8,64),new THREE.MeshStandardMaterial({color:0x0b2417,roughness:.4,metalness:.2}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+const grid=new THREE.PolarGridHelper(8,16,8,64,0xca8a04,0x2f4a3a);grid.position.y=.01;scene.add(grid);
+const wall=new THREE.Mesh(new THREE.CylinderGeometry(8,8,5,48,1,true),new THREE.MeshStandardMaterial({color:0x081a10,side:THREE.BackSide}));
+wall.position.y=2.5;scene.add(wall);
+function panelTexture(draw,w=1024,h=256){const c=document.createElement('canvas');c.width=w;c.height=h;
+ draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+function textPanel(text,w,h,fg,bg){const t=panelTexture((x,W,H)=>{if(bg){x.fillStyle=bg;x.beginPath();
+  if(x.roundRect)x.roundRect(4,4,W-8,H-8,36);else x.rect(4,4,W-8,H-8);x.fill();
+  x.strokeStyle=fg;x.lineWidth=6;x.stroke();}
+  x.fillStyle=fg;x.font='900 '+Math.min(H*.52,W/(text.length*.62))+'px system-ui';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(text,W/2,H/2+2);},1024,Math.round(1024*h/w));
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
+const sign=textPanel('🌽 KERNAL EUKER VR',4.4,.68,'#fef08a');sign.position.set(0,3.05,-4.6);scene.add(sign);
+const rules=textPanel('First to 10 · bowers top trump · follow suit · makers need 3 tricks',3.5,.3,'#bbf7d0');
+rules.position.set(0,2.62,-4.6);scene.add(rules);
+const table=new THREE.Mesh(new THREE.CylinderGeometry(1.08,.88,.88,40),new THREE.MeshStandardMaterial({color:0x14532d,roughness:.55,metalness:.15}));
+table.position.set(0,.44,-1.3);scene.add(table);
+const felt=new THREE.Mesh(new THREE.CircleGeometry(1.07,40),new THREE.MeshStandardMaterial({color:0x166534,roughness:.8}));
+felt.rotation.x=-Math.PI/2;felt.position.set(0,.885,-1.3);scene.add(felt);
+const statusCanvas=document.createElement('canvas');statusCanvas.width=1500;statusCanvas.height=170;
+const statusTex=new THREE.CanvasTexture(statusCanvas);statusTex.colorSpace=THREE.SRGBColorSpace;
+const statusPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.26),new THREE.MeshBasicMaterial({map:statusTex,transparent:true}));
+statusPanel.position.set(0,2.04,-1.9);scene.add(statusPanel);
+const scoreCanvas=document.createElement('canvas');scoreCanvas.width=1200;scoreCanvas.height=150;
+const scoreTex=new THREE.CanvasTexture(scoreCanvas);scoreTex.colorSpace=THREE.SRGBColorSpace;
+const scorePanel=new THREE.Mesh(new THREE.PlaneGeometry(1.85,.23),new THREE.MeshBasicMaterial({map:scoreTex,transparent:true}));
+scorePanel.position.set(0,1.76,-1.9);scene.add(scorePanel);
+function drawPanel(canvas,tex,text,fg){const x=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+ x.clearRect(0,0,W,H);x.fillStyle='rgba(4,24,14,.92)';x.beginPath();
+ if(x.roundRect)x.roundRect(6,6,W-12,H-12,38);else x.rect(6,6,W-12,H-12);x.fill();
+ x.strokeStyle=fg;x.lineWidth=6;x.stroke();x.fillStyle='#ecfdf5';x.textAlign='center';x.textBaseline='middle';
+ let fs=H*.42;x.font='800 '+fs+'px system-ui';
+ while(x.measureText(text).width>W-70&&fs>20){fs-=3;x.font='800 '+fs+'px system-ui';}
+ x.fillText(text,W/2,H/2+2);tex.needsUpdate=true;}
+function setStatus(s){statusEl.textContent=s;drawPanel(statusCanvas,statusTex,s,'#facc15');drawScore();}
+function drawScore(){drawPanel(scoreCanvas,scoreTex,
+ 'US '+usScore+' · THEM '+themScore+' · first to '+TARGET+
+ (trump!==null?' · trump '+SUITS[trump]+' · tricks '+tricksUs+'–'+tricksThem:''),'#4ade80');}
+const CW=.17,CH=.245;
+function cardTexture(card,faceUp,dim){return panelTexture((x,W,H)=>{
+ x.fillStyle=faceUp?(dim?'#9ca3af':'#fffdf5'):'#14532d';x.beginPath();
+ if(x.roundRect)x.roundRect(4,4,W-8,H-8,34);else x.rect(4,4,W-8,H-8);x.fill();
+ x.strokeStyle=faceUp?'#94a3b8':'#facc15';x.lineWidth=7;x.stroke();
+ if(!faceUp){x.fillStyle='#facc15';x.font='900 150px system-ui';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('🍿',W/2,H/2);return;}
+ const red=isRed(card.s);x.fillStyle=red?'#dc2626':'#111827';x.textAlign='left';x.textBaseline='top';
+ x.font='900 92px system-ui';x.fillText(RANKS[card.r],26,16);
+ x.font='900 84px system-ui';x.fillText(SUITS[card.s],28,112);
+ x.textAlign='center';x.textBaseline='middle';x.font='900 190px system-ui';x.fillText(SUITS[card.s],W/2,H/2+58);
+ if(trump!==null&&effSuit(card)===trump){x.fillStyle='#ca8a04';x.font='900 44px system-ui';
+  x.fillText(card.r===11?(card.s===trump?'RIGHT BOWER':'LEFT BOWER'):'TRUMP',W/2,H-42);}
+},360,520);}
+let cardGroup=new THREE.Group();scene.add(cardGroup);
+let buttonGroup=new THREE.Group();scene.add(buttonGroup);
+let interactives=[];
+function addCard(card,x,y,z,ry,opts={}){const g=new THREE.Group();
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(CW,CH),
+  new THREE.MeshBasicMaterial({map:cardTexture(card,opts.faceUp!==false,opts.dim),side:THREE.DoubleSide}));
+ const back=new THREE.Mesh(new THREE.BoxGeometry(CW,CH,.008),
+  new THREE.MeshStandardMaterial({color:0x14532d,roughness:.5}));
+ back.position.z=-.006;g.add(back,face);g.position.set(x,y,z);g.rotation.set(opts.rx||-.18,ry||0,opts.rz||0);
+ g.userData={card,action:opts.action,baseScale:1};cardGroup.add(g);
+ if(opts.action)interactives.push(g);return g;}
+function addButton(label,x,y,action,w=.62){const b=textPanel(label,w,.17,'#fef9c3','rgba(20,83,45,.95)');
+ b.position.set(x,y,-1.45);b.userData={action,baseScale:1};buttonGroup.add(b);interactives.push(b);return b;}
+function label(text,x,y,z){const l=textPanel(text,.55,.12,'#fde68a');l.position.set(x,y,z);cardGroup.add(l);}
+function legalCards(seat){const hand=hands[seat];
+ if(!trick.length)return hand.slice();
+ const led=effSuit(trick[0].card),follow=hand.filter(c=>effSuit(c)===led);
+ return follow.length?follow:hand.slice();}
+function render(){scene.remove(cardGroup);scene.remove(buttonGroup);
+ cardGroup=new THREE.Group();buttonGroup=new THREE.Group();scene.add(cardGroup,buttonGroup);interactives=[];
+ if(phase==='idle'||phase==='over'){addButton(phase==='over'?'↻ Play again':'▶ Start game',0,1.28,'start');
+  actionBtn.textContent=phase==='over'?'↻ Play again':'▶ Start';}
+ if(phase!=='idle'&&phase!=='over'){
+  // your hand
+  const legal=phase==='play'&&turn===0?legalCards(0):hands[0];
+  hands[0].forEach((c,i)=>{const off=i-(hands[0].length-1)/2;
+   addCard(c,off*.19,1.0+(selected===c?.09:0)-Math.abs(off)*.012,-.8+Math.abs(off)*.035,-off*.07,
+    {rz:-off*.06,dim:phase==='play'&&turn===0&&!legal.includes(c),
+     action:(phase==='play'&&turn===0)||phase==='discard'?()=>tapCard(c):null});});
+  label('YOU'+(dealer===0?' · dealer':''),0,.82,-.78);
+  // partner backs (top), opponents sides
+  hands[2].forEach((c,i)=>{const off=i-(hands[2].length-1)/2;
+   addCard(c,off*.15,1.56,-2.25,-off*.05,{faceUp:false});});
+  label('PARTNER'+(dealer===2?' · dealer':''),0,1.82,-2.25);
+  hands[1].forEach((c,i)=>addCard(c,-1.02,1.18,-1.75+i*.22,.85,{faceUp:false}));
+  label('OPP ◀'+(dealer===1?' · dealer':''),-1.02,1.5,-1.3);
+  hands[3].forEach((c,i)=>addCard(c,1.02,1.18,-1.75+i*.22,-.85,{faceUp:false}));
+  label('OPP ▶'+(dealer===3?' · dealer':''),1.02,1.5,-1.3);
+  // upcard during bidding
+  if((phase==='bid1'||phase==='bid2')&&upcard){addCard(upcard,0,1.1,-1.35,0,{rx:-.45});
+   label('upcard',0,.92,-1.33);}
+  // current trick
+  const spots={0:[0,1.02,-1.02],1:[-.42,1.1,-1.35],2:[0,1.16,-1.68],3:[.42,1.1,-1.35]};
+  trick.forEach(t=>{const[x,y,z]=spots[t.seat];addCard(t.card,x,y,z,0,{rx:-.35});});
+ }
+ if(phase==='bid1'){addButton('Order up '+SUITS[upcard.s],-.36,1.34,'orderUp',.66);
+  addButton('Pass',.36,1.34,'pass',.5);actionBtn.textContent='Order up '+SUITS[upcard.s]+' or Pass (in 3D)';}
+ if(phase==='bid2'){SUITS.forEach((s,i)=>{if(i!==upcard.s)
+   addButton('Call '+s,-.72+ [0,1,2,3].filter(x=>x!==upcard.s).indexOf(i)*.48,1.34,'call'+i,.44);});
+  addButton('Pass',0,1.12,'pass',.5);actionBtn.textContent='Call a suit or Pass (in 3D)';}
+ if(phase==='discard'){addButton('Discard picked card',0,1.34,'confirmDiscard',.78);
+  actionBtn.textContent='Discard picked card';}
+ if(phase==='handOver'){addButton(usScore>=TARGET||themScore>=TARGET?'🏆 See result':'▶ Next hand',0,1.32,'next',.66);
+  actionBtn.textContent='▶ Next hand';}
+ if(phase==='play')actionBtn.textContent=turn===0?'Your play — tap a card':SEATS[turn]+' playing…';
+ drawScore();}
+function setPhaseStatus(s){setStatus(s);render();}
+/* ---------- game flow ---------- */
+function newGame(){usScore=0;themScore=0;dealer=3;handNo=0;deal();}
+function deal(){handNo++;dealer=(dealer+1)%4;const d=deck();
+ hands=[d.slice(0,5),d.slice(5,10),d.slice(10,15),d.slice(15,20)];
+ hands[0].sort((a,b)=>a.s-b.s||b.r-a.r);
+ upcard=d[20];trump=null;maker=null;trick=[];tricksUs=0;tricksThem=0;
+ selected=null;busy=false;bidRound=1;phase='bid1';
+ setPhaseStatus('Hand '+handNo+' — '+SEATS[dealer]+' dealt. Upcard '+name(upcard)+'. Order up '+SUITS[upcard.s]+' or pass?');}
+function botsBidRound1(){ // seats after you in order until dealer; you already passed
+ const order=[1,2,3].filter(s=>true);
+ for(const seat of order){const p=handPower(hands[seat],upcard.s),n=trumpCount(hands[seat],upcard.s);
+  const dealerBonus=seat===dealer?4:0,partnerBonus=(seat===2&&dealer===0)?3:0;
+  if(n>=3||p+dealerBonus+partnerBonus>=26){startPlay(upcard.s,seat,true);return;}}
+ phase='bid2';bidRound=2;
+ setPhaseStatus('Everyone passed. Call a trump suit (not '+SUITS[upcard.s]+') or pass — dealer is stuck if all pass.');}
+function botsBidRound2(){for(const seat of[1,2,3]){let bestSuit=null,bestP=0;
+  for(let s=0;s<4;s++){if(s===upcard.s)continue;const p=handPower(hands[seat],s);
+   if(p>bestP){bestP=p;bestSuit=s;}}
+  if(bestP>=24||trumpCount(hands[seat],bestSuit)>=3){startPlay(bestSuit,seat,false);return;}}
+ // stick the dealer
+ let bestSuit=null,bestP=-1;for(let s=0;s<4;s++){if(s===upcard.s)continue;
+  const p=handPower(hands[dealer],s);if(p>bestP){bestP=p;bestSuit=s;}}
+ startPlay(bestSuit,dealer,false,'Dealer is stuck and must call. ');}
+function startPlay(suit,makerSeat,orderedUp,prefix=''){trump=suit;maker=makerSeat;
+ let msg=prefix+SEATS[makerSeat]+(orderedUp?' ordered up ':' called ')+SUITS[suit]+' trump. ';
+ if(orderedUp){ // dealer picks up upcard, discards one
+  if(dealer===0){hands[0].push(upcard);phase='discard';selected=null;
+   setPhaseStatus(msg+'You pick up '+name(upcard)+' — tap a card to discard, then confirm.');return;}
+  hands[dealer].push(upcard);
+  hands[dealer].sort((a,b)=>strength(a)-strength(b));
+  const di=hands[dealer].findIndex(c=>effSuit(c)!==trump);
+  hands[dealer].splice(di>=0?di:0,1);}
+ beginTricks(msg);}
+function beginTricks(msg){phase='play';leader=(dealer+1)%4;turn=leader;trick=[];
+ setPhaseStatus(msg+SEATS[leader]+' leads. '+(turn===0?'Your play.':''));
+ if(turn!==0)botPlaySoon();}
+function tapCard(c){if(busy)return;
+ if(phase==='discard'){selected=selected===c?null:c;
+  setPhaseStatus(selected?'Discard '+name(selected)+'? Confirm below.':'Tap a card to discard.');return;}
+ if(phase!=='play'||turn!==0)return;
+ if(!legalCards(0).includes(c)){
+  setStatus('You must follow '+SUITS[effSuit(trick[0].card)]+' if you can.');return;}
+ playCard(0,c);}
+function trickWinner(){const led=effSuit(trick[0].card);let best=trick[0];
+ for(const t of trick){const es=effSuit(t.card);
+  if(es===trump&&effSuit(best.card)!==trump)best=t;
+  else if(es===effSuit(best.card)&&strength(t.card)>strength(best.card))best=t;}
+ return best.seat;}
+function playCard(seat,c){hands[seat]=hands[seat].filter(x=>x!==c);trick.push({seat,card:c});
+ if(trick.length<4){turn=(seat+1)%4;
+  setPhaseStatus(SEATS[seat]+' plays '+name(c)+'. '+(turn===0?'Your play — follow '+SUITS[effSuit(trick[0].card)]+'.':''));
+  if(turn!==0)botPlaySoon();return;}
+ const win=trickWinner(),us=win===0||win===2;
+ if(us)tricksUs++;else tricksThem++;
+ busy=true;setPhaseStatus(SEATS[seat]+' plays '+name(c)+'. '+(us?'We':'They')+' take the trick ('+SEATS[win]+') — tricks '+tricksUs+'–'+tricksThem+'.');
+ setTimeout(()=>{busy=false;trick=[];leader=win;turn=win;
+  if(!hands[0].length&&!hands[1].length){scoreHand();return;}
+  setPhaseStatus(SEATS[win]+' leads. '+(turn===0?'Your play.':''));
+  if(turn!==0)botPlaySoon();},1400);}
+function botChoose(seat){const legal=legalCards(seat),partner=(seat+2)%4;
+ const byStrength=[...legal].sort((a,b)=>strength(a)-strength(b));
+ if(!trick.length){ // lead: trump if maker team & strong, else off-suit ace, else low
+  const makerTeam=maker%2===seat%2;
+  const trumps=byStrength.filter(c=>effSuit(c)===trump);
+  if(makerTeam&&trumps.length>=2)return trumps[trumps.length-1];
+  const aces=byStrength.filter(c=>c.r===14&&effSuit(c)!==trump);
+  if(aces.length)return aces[0];
+  return byStrength[0];}
+ const win=trickWinner();
+ if(win===partner)return byStrength[0]; // partner winning: play low
+ // try cheapest card that would win
+ const led=effSuit(trick[0].card);
+ const winners=byStrength.filter(c=>{const es=effSuit(c),best=trick.reduce((a,t)=>
+   (effSuit(t.card)===trump&&effSuit(a.card)!==trump)||
+   (effSuit(t.card)===effSuit(a.card)&&strength(t.card)>strength(a.card))?t:a,trick[0]);
+  return (es===trump&&effSuit(best.card)!==trump)||
+   (es===effSuit(best.card)&&strength(c)>strength(best.card));});
+ if(winners.length){ // don't waste a bower if partner still to play and trick is cheap
+  const partnerYet=!trick.some(t=>t.seat===partner);
+  if(partnerYet&&strength(winners[0])>=99&&trick.length===1)return byStrength[0];
+  return winners[0];}
+ return byStrength[0];}
+function botPlaySoon(){if(phase!=='play'||turn===0)return;busy=true;render();
+ setTimeout(()=>{busy=false;if(phase!=='play'||turn===0)return;
+  playCard(turn,botChoose(turn));},800);}
+function scoreHand(){const makerUs=maker%2===0,makerTricks=makerUs?tricksUs:tricksThem;
+ let msg;
+ if(makerTricks>=3){const pts=makerTricks===5?2:1;
+  if(makerUs)usScore+=pts;else themScore+=pts;
+  msg=(makerUs?'We':'They')+' made it — '+makerTricks+' tricks'+(makerTricks===5?', a march':'')+' for '+pts+'.';}
+ else{if(makerUs)themScore+=2;else usScore+=2;
+  msg='Euchred! Makers only got '+makerTricks+' — defenders score 2.';}
+ msg+=' Score us '+usScore+', them '+themScore+'.';
+ if(usScore>=TARGET||themScore>=TARGET){phase='over';
+  setPhaseStatus(msg+(usScore>=TARGET?' 🏆 You win the game!':' They win the game.'));return;}
+ phase='handOver';setPhaseStatus(msg);}
+function doAction(a){if(busy)return;
+ if(a==='start')newGame();
+ else if(a==='orderUp'&&phase==='bid1')startPlay(upcard.s,0,true);
+ else if(a==='pass'&&phase==='bid1')botsBidRound1();
+ else if(a==='pass'&&phase==='bid2')botsBidRound2();
+ else if(a.startsWith('call')&&phase==='bid2')startPlay(+a.slice(4),0,false);
+ else if(a==='confirmDiscard'&&phase==='discard'){
+  if(!selected){setStatus('Tap a card to discard first.');return;}
+  hands[0]=hands[0].filter(c=>c!==selected);selected=null;
+  beginTricks('Trump is '+SUITS[trump]+'. ');}
+ else if(a==='next'&&phase==='handOver')deal();}
+actionBtn.onclick=()=>{if(phase==='idle'||phase==='over')newGame();
+ else if(phase==='discard')doAction('confirmDiscard');
+ else if(phase==='handOver')doAction('next');
+ else if(phase==='bid1'||phase==='bid2')setStatus('Use the 3D buttons above the table to bid.');};
+document.getElementById('new').onclick=()=>newGame();
+/* ---------- picking: controllers + fallback tap ---------- */
+const raycaster=new THREE.Raycaster(),tempM=new THREE.Matrix4();let hovered=null;
+function setHover(obj){if(hovered===obj)return;
+ if(hovered)hovered.scale.setScalar(1);hovered=obj;
+ if(hovered)hovered.scale.setScalar(1.13);}
+function rayPick(ray,activate){raycaster.ray.copy(ray);
+ const hits=raycaster.intersectObjects(interactives,true);
+ for(const h of hits){let o=h.object;while(o&&!o.userData.action)o=o.parent;
+  if(o){if(activate){const a=o.userData.action;
+     if(typeof a==='function')a();else doAction(a);}
+   else setHover(o);return true;}}
+ if(!activate)setHover(null);return false;}
+[0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-4)]),
+  new THREE.LineBasicMaterial({color:0xfacc15}));ctl.add(line);
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),new THREE.MeshBasicMaterial({color:0xfacc15}));
+ dot.position.z=-.05;ctl.add(dot);
+ ctl.addEventListener('selectstart',()=>{tempM.identity().extractRotation(ctl.matrixWorld);
+  rayPick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
+   new THREE.Vector3(0,0,-1).applyMatrix4(tempM)),true);});
+ rig.add(ctl);});
+let drag=null,moved=0,yaw=0,pitch=-.3;
+addEventListener('pointerdown',e=>{if(e.target.closest('#ui'))return;drag=[e.clientX,e.clientY];moved=0;});
+addEventListener('pointermove',e=>{if(e.target.closest('#ui'))return;
+ const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ raycaster.setFromCamera(mouse,camera);rayPick(raycaster.ray,false);
+ if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
+ moved+=Math.abs(dx)+Math.abs(dy);yaw=Math.max(-.9,Math.min(.9,yaw-dx*.004));
+ pitch=Math.max(-1,Math.min(.25,pitch-dy*.004));drag=[e.clientX,e.clientY];});
+addEventListener('pointerup',e=>{const wasDrag=moved>8;drag=null;
+ if(wasDrag||renderer.xr.isPresenting||e.target.closest('#ui'))return;
+ const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ raycaster.setFromCamera(mouse,camera);rayPick(raycaster.ray,true);});
+const enterBtn=document.getElementById('enter');
+if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{enterBtn.disabled=!ok;}).catch(()=>{});}
+enterBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+ await renderer.xr.setSession(s);document.getElementById('ui').style.display='none';
+ s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
+ catch(e){setStatus('VR could not start: '+e.message);}};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+setPhaseStatus('Welcome to Kernal Euker VR — first team to '+TARGET+'. Tap Start game.');
+renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
+ else{[0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
+   tempM.identity().extractRotation(ctl.matrixWorld);
+   rayPick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
+    new THREE.Vector3(0,0,-1).applyMatrix4(tempM)),false);});}
+ sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
+</script></body></html>
