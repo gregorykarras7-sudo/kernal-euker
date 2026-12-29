@@ -73,8 +73,7 @@ function panelTexture(draw,w=1024,h=256){const c=document.createElement('canvas'
 function textPanel(text,w,h,fg,bg){const t=panelTexture((x,W,H)=>{if(bg){x.fillStyle=bg;x.beginPath();
   if(x.roundRect)x.roundRect(4,4,W-8,H-8,36);else x.rect(4,4,W-8,H-8);x.fill();
   x.strokeStyle=fg;x.lineWidth=6;x.stroke();}
-  x.fillStyle=fg;x.font='900 '+Math.min(H*.52,W/(text.length*.62))+'px system-ui';x.textAlign='center';x.textBaseline='middle';
-  x.fillText(text,W/2,H/2+2);},1024,Math.round(1024*h/w));
+  x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';__drawWrapped(x,text,W/2,H/2+2,W-36,H-10,'900',H*.52);},1024,Math.round(1024*h/w));
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
 const sign=textPanel('🌽 KERNAL EUKER VR',4.4,.68,'#fef08a');sign.position.set(0,3.05,-4.6);scene.add(sign);
 const rules=textPanel('First to 10 · bowers top trump · follow suit · makers need 3 tricks',3.5,.3,'#bbf7d0');
@@ -83,9 +82,9 @@ const table=new THREE.Mesh(new THREE.CylinderGeometry(1.08,.88,.88,40),new THREE
 table.position.set(0,.44,-1.3);scene.add(table);
 const felt=new THREE.Mesh(new THREE.CircleGeometry(1.07,40),new THREE.MeshStandardMaterial({color:0x166534,roughness:.8}));
 felt.rotation.x=-Math.PI/2;felt.position.set(0,.885,-1.3);scene.add(felt);
-const statusCanvas=document.createElement('canvas');statusCanvas.width=1500;statusCanvas.height=170;
+const statusCanvas=document.createElement('canvas');statusCanvas.width=1500;statusCanvas.height=300;
 const statusTex=new THREE.CanvasTexture(statusCanvas);statusTex.colorSpace=THREE.SRGBColorSpace;
-const statusPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.26),new THREE.MeshBasicMaterial({map:statusTex,transparent:true}));
+const statusPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.46),new THREE.MeshBasicMaterial({map:statusTex,transparent:true}));
 statusPanel.position.set(0,2.04,-1.9);scene.add(statusPanel);
 const scoreCanvas=document.createElement('canvas');scoreCanvas.width=1200;scoreCanvas.height=150;
 const scoreTex=new THREE.CanvasTexture(scoreCanvas);scoreTex.colorSpace=THREE.SRGBColorSpace;
@@ -95,9 +94,7 @@ function drawPanel(canvas,tex,text,fg){const x=canvas.getContext('2d'),W=canvas.
  x.clearRect(0,0,W,H);x.fillStyle='rgba(4,24,14,.92)';x.beginPath();
  if(x.roundRect)x.roundRect(6,6,W-12,H-12,38);else x.rect(6,6,W-12,H-12);x.fill();
  x.strokeStyle=fg;x.lineWidth=6;x.stroke();x.fillStyle='#ecfdf5';x.textAlign='center';x.textBaseline='middle';
- let fs=H*.42;x.font='800 '+fs+'px system-ui';
- while(x.measureText(text).width>W-70&&fs>20){fs-=3;x.font='800 '+fs+'px system-ui';}
- x.fillText(text,W/2,H/2+2);tex.needsUpdate=true;}
+ __drawWrapped(x,text,W/2,H/2+2,W-80,H-36,'800',Math.min(58,H*.42));tex.needsUpdate=true;}
 function setStatus(s){statusEl.textContent=s;drawPanel(statusCanvas,statusTex,s,'#facc15');drawScore();}
 function drawScore(){drawPanel(scoreCanvas,scoreTex,
  'US '+usScore+' · THEM '+themScore+' · first to '+TARGET+
@@ -332,4 +329,116 @@ renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.ord
    rayPick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
     new THREE.Vector3(0,0,-1).applyMatrix4(tempM)),false);});}
  sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
+
+/* --- text fit: word-wrap + shrink so panel text never clips --- */
+function __wrapLines(x,text,maxW){const words=String(text).split(/\s+/).filter(Boolean);const lines=[];let cur='';
+ for(const w of words){const t=cur?cur+' '+w:w;
+  if(x.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w;}}
+ if(cur)lines.push(cur);return lines.length?lines:[''];}
+function __drawWrapped(x,text,cx,cy,maxW,maxH,weight,maxFs){
+ let fs=maxFs,lines=[];
+ while(fs>18){x.font=weight+' '+fs+'px system-ui';lines=__wrapLines(x,text,maxW);
+  if(lines.length*fs*1.18<=maxH)break;fs-=3;}
+ x.font=weight+' '+fs+'px system-ui';
+ const lh=fs*1.18,y0=cy-(lines.length-1)*lh/2;
+ lines.forEach((l,i)=>x.fillText(l,cx,y0+i*lh));return fs;}
+function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
+ while(x.measureText(text).width>maxW&&fs>14){fs-=3;x.font=weight+' '+fs+'px system-ui';}return fs;}
+
+/* --- narrator + voice commands (toggles remembered per device) --- */
+(function(){
+ const NK='popmash-vr-narrator-euker',VK='popmash-vr-voice-euker';
+ let narrOn=localStorage.getItem(NK)==='1',voiceOn=localStorage.getItem(VK)==='1';
+ let lastSay='',lastSayT=0,rec=null;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ function clean(s){return String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'')
+   .replace(/[·•]/g,',').replace(/\s+/g,' ').trim();}
+ function say(s,force){if(!narrOn||!window.speechSynthesis)return;
+  const t=clean(s);if(!t||t===lastSay)return;
+  const now=Date.now();if(!force&&now-lastSayT<900&&!/win|over|solved|cleared|escaped|boom/i.test(t))return;
+  lastSay=t;lastSayT=now;
+  try{speechSynthesis.cancel();
+   const u=new SpeechSynthesisUtterance(t.length>150?t.slice(0,150):t);
+   const vs=speechSynthesis.getVoices();
+   u.voice=vs.find(v=>/en[-_]GB/i.test(v.lang)&&/male|daniel|george|arthur|brian/i.test(v.name))
+     ||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;
+   u.rate=1.02;speechSynthesis.speak(u);}catch(e){}}
+ window.__vrSay=say;
+ 
+ try{const _ss=setStatus;setStatus=function(s){_ss(s);
+  if(!/^🍿 Score \d+ · Length/.test(s))say(s);};}catch(e){}
+
+ const NUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+ function numIn(t){const m=t.match(/\d+/);if(m)return +m[0];
+  for(const k in NUM)if(new RegExp('\\b'+k+'\\b').test(t))return NUM[k];return null;}
+ function cardIn(t){const ranks={ace:'A',king:'K',queen:'Q',jack:'J',ten:'10',nine:'9',eight:'8',seven:'7',six:'6',five:'5',four:'4',three:'3',two:'2'};
+  let r=null;for(const k in ranks)if(new RegExp('\\b'+k+'\\b').test(t)){r=ranks[k];break;}
+  if(!r){const m=t.match(/\b(10|[2-9])\b/);if(m)r=m[1];}
+  if(/\bace\b/.test(t))r='A';if(/\bking\b/.test(t))r='K';if(/\bqueen\b/.test(t))r='Q';if(/\bjack\b/.test(t))r='J';
+  let s=null;['spades','hearts','diamonds','clubs'].forEach((n,i)=>{if(t.includes(n.slice(0,-1)))s=i;});
+  return r?{r:r,s:s}:null;}
+ function handle(raw){const t=' '+String(raw).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+  if(/\bnarrator (on|off)\b/.test(t)){setNarr(t.includes('narrator on'));return;}
+  if(/\bvoice off\b/.test(t)){setVoice(false);return;}
+  
+  if(/\bnew game\b|\bstart\b/.test(t)){newGame();return;}
+  if(/\border up\b/.test(t)){doAction('orderUp');return;}
+  if(/\bpass\b/.test(t)){doAction('pass');return;}
+  if(/\bconfirm\b/.test(t)){doAction('confirmDiscard');return;}
+  if(/\bnext\b/.test(t)){doAction('next');return;}
+  const call=t.match(/call (spades|hearts|diamonds|clubs)/);
+  if(call){doAction('call'+['spades','hearts','diamonds','clubs'].indexOf(call[1]));return;}
+  const cd=cardIn(t);
+  if(cd&&(t.includes('play')||t.includes('discard')||cd.s!==null)){
+   const c=hands[0].find(c=>RANKS[c.r]===cd.r&&(cd.s===null||c.s===cd.s));
+   if(c)tapCard(c);}
+ }
+ function startRec(){if(!SR||rec)return;
+  try{rec=new SR();rec.lang='en-CA';rec.continuous=true;rec.interimResults=false;
+   rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)
+     if(e.results[i].isFinal)handle(e.results[i][0].transcript);};
+   rec.onend=()=>{rec=null;if(voiceOn)setTimeout(startRec,400);};
+   rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=false;
+     localStorage.setItem(VK,'0');paint();}};
+   rec.start();}catch(e){rec=null;}}
+ function stopRec(){if(rec){const r=rec;rec=null;try{r.onend=null;r.stop();}catch(e){}}}
+ /* in-world toggle panels */
+ const panels=[];
+ function makePanel(label,action,xPos,rotY){const c=document.createElement('canvas');c.width=640;c.height=150;
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.95,.22),
+   new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+  m.position.set(xPos,2.62,-2.3);m.rotation.y=rotY;m.userData.action=action;
+  m.userData.tile={group:m,action:action};scene.add(m);
+  panels.push({c:c,tex:tex,label:label});return m;}
+ const pN=makePanel('Narrator',()=>setNarr(!narrOn),-1.85,.55);
+ const pV=makePanel('Voice',()=>setVoice(!voiceOn),1.85,-.55);
+ try{if(typeof interact!=='undefined')interact.push(pN,pV);}catch(e){}
+ try{if(typeof interactives!=='undefined')interactives.push(pN,pV);}catch(e){}
+ 
+ const ui=document.getElementById('ui');
+ const row=document.createElement('div');row.className='row';
+ const bN=document.createElement('button');bN.className='alt';
+ const bV=document.createElement('button');bV.className='alt';
+ bN.onclick=()=>setNarr(!narrOn);bV.onclick=()=>setVoice(!voiceOn);
+ row.appendChild(bN);row.appendChild(bV);if(ui)ui.appendChild(row);
+ const hint=document.createElement('div');hint.className='small';hint.textContent='Voice: say \'play jack of spades\', \'order up\', \'pass\', \'call hearts\', \'confirm\', or \'new game\'. Ordinary speech is ignored.';
+ if(ui)ui.appendChild(hint);
+ function paint(){bN.textContent='🔊 Narrator '+(narrOn?'ON':'OFF');
+  bV.textContent='🎤 Voice '+(SR?(voiceOn?'ON':'OFF'):'not supported here');
+  panels.forEach((p,i)=>{const on=i===0?narrOn:voiceOn;const x=p.c.getContext('2d');
+   x.clearRect(0,0,640,150);x.fillStyle=on?'rgba(20,83,45,.92)':'rgba(15,15,40,.88)';
+   x.beginPath();if(x.roundRect)x.roundRect(6,6,628,138,36);else x.rect(6,6,628,138);x.fill();
+   x.strokeStyle=on?'#4ade80':'#94a3b8';x.lineWidth=6;x.stroke();
+   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+   __fitLine(x,(i===0?'🔊 ':'🎤 ')+p.label+' '+(i===1&&!SR?'N/A':on?'ON':'OFF'),590,'900',58);
+   x.fillText((i===0?'🔊 ':'🎤 ')+p.label+' '+(i===1&&!SR?'N/A':on?'ON':'OFF'),320,78);
+   p.tex.needsUpdate=true;});}
+ function setNarr(on){narrOn=on;localStorage.setItem(NK,on?'1':'0');paint();
+  if(on)say('Narrator on.',true);else if(window.speechSynthesis)speechSynthesis.cancel();}
+ function setVoice(on){voiceOn=on&&!!SR;localStorage.setItem(VK,voiceOn?'1':'0');paint();
+  if(voiceOn)startRec();else stopRec();
+  if(narrOn)say(SR?('Voice '+(voiceOn?'on.':'off.')):'Voice commands are not supported in this browser.',true);}
+ paint();if(voiceOn)startRec();
+})();
 </script></body></html>
