@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kernal Euker VR</title>
+<title>Euker VR</title>
 <meta name="description" content="Play Kernal Euker (Euchre) in immersive VR — 3D cards, bowers, partner bot, first to 10.">
 <link rel="icon" href="../icon-192.svg">
 <style>
@@ -18,7 +18,7 @@ button:disabled{opacity:.45}button.alt,a.alt{background:#17172a;border-color:#4a
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head><body>
 <div id="ui">
-<h1>🌽 Kernal <span>Euker</span> VR</h1>
+<h1>🌽 <span>Euker</span> VR</h1>
 <div id="status">Loading cards…</div>
 <div class="row">
 <button id="enter" disabled>🥽 Enter VR</button>
@@ -75,7 +75,7 @@ function textPanel(text,w,h,fg,bg){const t=panelTexture((x,W,H)=>{if(bg){x.fillS
   x.strokeStyle=fg;x.lineWidth=6;x.stroke();}
   x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';__drawWrapped(x,text,W/2,H/2+2,W-36,H-10,'900',H*.52);},1024,Math.round(1024*h/w));
  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
-const sign=textPanel('🌽 KERNAL EUKER VR',4.4,.68,'#fef08a');sign.position.set(0,3.05,-4.6);scene.add(sign);
+const sign=textPanel('🌽 EUKER VR',4.4,.68,'#fef08a');sign.position.set(0,3.05,-4.6);scene.add(sign);
 const rules=textPanel('First to 10 · bowers top trump · follow suit · makers need 3 tricks',3.5,.3,'#bbf7d0');
 rules.position.set(0,2.62,-4.6);scene.add(rules);
 const table=new THREE.Mesh(new THREE.CylinderGeometry(1.08,.88,.88,40),new THREE.MeshStandardMaterial({color:0x14532d,roughness:.55,metalness:.15}));
@@ -322,7 +322,7 @@ enterBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immers
  s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
  catch(e){setStatus('VR could not start: '+e.message);}};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-setPhaseStatus('Welcome to Kernal Euker VR — first team to '+TARGET+'. Tap Start game.');
+setPhaseStatus('Welcome to Euker VR — first team to '+TARGET+'. Tap Start game.');
 renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
  else{[0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
    tempM.identity().extractRotation(ctl.matrixWorld);
@@ -448,6 +448,18 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  let menuOpen=localStorage.getItem(MK)==='1';
  let loco=localStorage.getItem(LK)||'smooth'; // smooth|fly|teleport
  let soundOn=localStorage.getItem(SK)!=='0';
+ let panelH=+(localStorage.getItem(SK+'-ph')||0),panelD=+(localStorage.getItem(SK+'-pd')||0);
+ function applyPanel(){menu.position.y=1.75+panelH;menu.position.z=-1.8-panelD;
+  tut.position.y=1.85+panelH;tut.position.z=-2.1-panelD;
+  try{if(typeof gpanel!=='undefined'){gpanel.position.y=1.8+panelH;gpanel.position.z=-2.7-panelD;
+   gframe.position.y=1.8+panelH;gframe.position.z=-2.74-panelD;}}catch(e){}
+  localStorage.setItem(SK+'-ph',panelH);localStorage.setItem(SK+'-pd',panelD);}
+ function recenter(){rig.position.copy(rig0);rig.rotation.set(0,0,0);
+  try{const s=renderer.xr.getSession();if(s)for(const src of s.inputSources)
+   if(src.gamepad&&src.gamepad.hapticActuators&&src.gamepad.hapticActuators[0])
+    src.gamepad.hapticActuators[0].pulse(.7,120);}catch(e){}
+  if(window.__vrSay)window.__vrSay('Recentered — facing the game.');}
+ window.__vrRecenter=recenter;
  let openCat=localStorage.getItem(MK+'-cat')||'Play';
  const rig0=rig.position.clone();
  // tuck scattered narrator/voice panels into the menu
@@ -460,9 +472,9 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  function playAction(){const b=document.getElementById('new')||document.getElementById('action')||
    document.getElementById('start')||document.getElementById('play');if(b)b.click();}
  // menu canvas
- const mc=document.createElement('canvas');mc.width=900;mc.height=1100;
+ const mc=document.createElement('canvas');mc.width=900;mc.height=1420;
  const mtex=new THREE.CanvasTexture(mc);mtex.colorSpace=THREE.SRGBColorSpace;
- const menu=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.28),
+ const menu=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.58),
    new THREE.MeshBasicMaterial({map:mtex,transparent:true}));
  menu.position.set(-1.55,1.75,-1.8);menu.rotation.y=.55;menu.visible=menuOpen;scene.add(menu);
  let hits=[];
@@ -474,8 +486,8 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
    __fitLine(x,label,w-50,'800',44);x.fillText(label,70,y+h/2);
    if(fn)hits.push({x:40,y:y,w:w,h:h,fn:fn});return y+h+14;}
  function drawMenu(){const x=mc.getContext('2d');hits=[];
-   x.clearRect(0,0,900,1100);x.fillStyle='rgba(8,8,38,.96)';x.beginPath();
-   if(x.roundRect)x.roundRect(6,6,888,1088,36);else x.rect(6,6,888,1088);x.fill();
+   x.clearRect(0,0,900,1420);x.fillStyle='rgba(8,8,38,.96)';x.beginPath();
+   if(x.roundRect)x.roundRect(6,6,888,1408,36);else x.rect(6,6,888,1408);x.fill();
    x.strokeStyle='#ff2d96';x.lineWidth=7;x.stroke();
    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
    __fitLine(x,'🍿 MENU',800,'900',62);x.fillText('🍿 MENU',450,62);
@@ -489,7 +501,14 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
       ['🧭 Move mode: '+(MOVE?loco:'fixed (comfortable)'),()=>{if(!MOVE)return;
         loco=loco==='smooth'?'fly':loco==='fly'?'teleport':'smooth';
         localStorage.setItem(LK,loco);drawMenu();}],
-      ['⌂ Reset my position',()=>{rig.position.copy(rig0);rig.rotation.y=0;}],
+      ['🎯 Recenter (face game)',()=>recenter()],
+      ['↕ Panel height: '+(panelH>=0?'+':'')+panelH.toFixed(1),()=>{}],
+      ['   ▲ Higher',()=>{panelH=Math.min(.8,panelH+.1);applyPanel();drawMenu();}],
+      ['   ▼ Lower',()=>{panelH=Math.max(-.8,panelH-.1);applyPanel();drawMenu();}],
+      ['↔ Panel distance: '+(panelD>=0?'+':'')+panelD.toFixed(1),()=>{}],
+      ['   ◀ Closer',()=>{panelD=Math.max(-.8,panelD-.1);applyPanel();drawMenu();}],
+      ['   ▶ Farther',()=>{panelD=Math.min(1.2,panelD+.1);applyPanel();drawMenu();}],
+      ['⌂ Reset panel height/distance',()=>{panelH=0;panelD=0;applyPanel();drawMenu();}],
       ['🔊 Sound: '+(soundOn?'ON':'OFF'),()=>{soundOn=!soundOn;
         localStorage.setItem(SK,soundOn?'1':'0');
         try{if(typeof AC!=='undefined'&&AC){soundOn?AC.resume():AC.suspend();}}catch(e){}
@@ -509,7 +528,7 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  function setMenu(on){menuOpen=on;menu.visible=on;localStorage.setItem(MK,on?'1':'0');
    if(on)drawMenu();}
  // tutorial / welcome panel
- const STEPS=[["\ud83d\udc4b Welcome!", "First team to 10. Bowers are top trump. Follow suit if you can; makers need 3 tricks. The status panel always tells you what to do next."], ["\ud83c\udfae Controls", "Point your controller ray at cards, squares or buttons and pull the trigger to tap them. Left thumbstick moves you, right thumbstick snap-turns. Move modes (smooth, fly, teleport steps) are in Settings."], ["\ud83c\udf7f Menu", "Squeeze the grip, or press Y / B, to open the menu. Play, Settings, Voice and Help expand and collapse. The Quest system menu button is reserved by the headset, so it cannot open this menu."], ["\ud83c\udfa4 Voice + Narrator", "Turn Narrator and Voice commands on or off in the Voice menu \u2014 remembered on this device. Say: play jack of spades, order up, pass, call hearts, confirm, new game. Ordinary speech is ignored."], ["\u2714 Ready", "Tap Done to play. Reopen this tutorial any time from Help in the menu."]];
+ const STEPS=[["\ud83d\udc4b Welcome!", "First team to 10. Bowers are top trump. Follow suit if you can; makers need 3 tricks. The status panel always tells you what to do next."], ["\ud83c\udfae Controls", "Point your controller ray at cards, squares or buttons and pull the trigger to tap them. Left thumbstick moves you, right thumbstick snap-turns. Move modes (smooth, fly, teleport steps) are in Settings."], ["\ud83c\udf7f Menu", "Squeeze the grip, or press Y / B, to open the menu. Play, Settings, Voice and Help expand and collapse. The Quest Meta button is system-reserved: hold it to recenter in the system. In here, use 🎯 Recenter in Settings, or hold a thumbstick click for 1 second."], ["\ud83c\udfa4 Voice + Narrator", "Turn Narrator and Voice commands on or off in the Voice menu \u2014 remembered on this device. Say: play jack of spades, order up, pass, call hearts, confirm, new game. Ordinary speech is ignored."], ["\u2714 Ready", "Tap Done to play. Reopen this tutorial any time from Help in the menu."]];
  const tc=document.createElement('canvas');tc.width=1100;tc.height=760;
  const ttex=new THREE.CanvasTexture(tc);ttex.colorSpace=THREE.SRGBColorSpace;
  const tut=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.17),
@@ -540,12 +559,12 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
  function endTut(){tut.visible=false;localStorage.setItem(TK,'1');}
  window.__vrTutorial=()=>showTut(0);
  window.__vrMenu=()=>setMenu(!menuOpen);
- if(localStorage.getItem(TK)!=='1')showTut(0);
+ applyPanel();if(localStorage.getItem(TK)!=='1')showTut(0);
  drawMenu();
  // DOM menu button too
  const ui=document.getElementById('ui');
  if(ui){const b=document.createElement('button');b.className='alt';
-   b.textContent='🍿 Menu + Tutorial';b.onclick=()=>setMenu(!menuOpen);ui.appendChild(b);}
+   b.textContent='🍿 Menu + Tutorial';b.onclick=()=>setMenu(!menuOpen);ui.appendChild(b);const rb=document.createElement('button');rb.className='alt';rb.textContent='🎯 Recenter';rb.onclick=()=>recenter();ui.appendChild(rb);}
  // clicks on menu/tutorial via controller trigger (UV)
  [0,1].forEach(i=>{try{const ctl=renderer.xr.getController(i);
   ctl.addEventListener('selectstart',()=>{
@@ -555,12 +574,12 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
    const targets=[];if(menu.visible)targets.push(menu);if(tut.visible)targets.push(tut);
    const hit=rc.intersectObjects(targets,false)[0];if(!hit||!hit.uv)return;
    const isMenu=hit.object===menu;
-   const px=hit.uv.x*(isMenu?900:1100),py=(1-hit.uv.y)*(isMenu?1100:760);
+   const px=hit.uv.x*(isMenu?900:1100),py=(1-hit.uv.y)*(isMenu?1420:760);
    const list=isMenu?hits:thits;
    const b=list.find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h);
    if(b)b.fn();});}catch(e){}});
  // locomotion + menu button polling (squeeze / Y-B; Quest system menu button is reserved)
- let prevBtn={},snapCool=0,teleCool=0;
+ let prevBtn={},snapCool=0,teleCool=0,holdStart={};
  setInterval(()=>{const s=renderer.xr.getSession&&renderer.xr.getSession();if(!s)return;
    snapCool=Math.max(0,snapCool-50);teleCool=Math.max(0,teleCool-50);
    for(const src of s.inputSources){if(!src.gamepad)continue;
@@ -571,6 +590,11 @@ function __fitLine(x,text,maxW,weight,fs){x.font=weight+' '+fs+'px system-ui';
                    !!(gp.buttons[5]&&gp.buttons[5].pressed);
      if(menuBtn&&!prevBtn[key])setMenu(!menuOpen);
      prevBtn[key]=menuBtn;
+     const holdBtn=!!(gp.buttons[3]&&gp.buttons[3].pressed)||
+                   !!(gp.buttons[5]&&gp.buttons[5].pressed);
+     if(holdBtn){if(!holdStart[key])holdStart[key]=Date.now();
+       else if(Date.now()-holdStart[key]>1000){holdStart[key]=Date.now()+99999;recenter();}}
+     else holdStart[key]=0;
      if(!MOVE)continue;
      const yaw=new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()),'YXZ').y;
      const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
